@@ -60,8 +60,8 @@ namespace FeatherClean.Core
             switch (s)
             {
                 case SandboxState.Ready: return "준비됨";
-                case SandboxState.HomeEdition: return "윈도우 Home 에디션에는 윈도우 샌드박스가 없어요. Pro·Enterprise·Education에서만 쓸 수 있어요.";
-                case SandboxState.FeatureOff: return "윈도우 샌드박스 기능이 꺼져 있어요. '윈도우 기능 켜기'에서 Windows Sandbox를 체크하고 PC를 다시 시작해 주세요.";
+                case SandboxState.HomeEdition: return "Windows Home에는 Windows 샌드박스가 없어요. Pro·Enterprise·Education에서만 쓸 수 있어요.";
+                case SandboxState.FeatureOff: return "Windows 샌드박스 기능이 꺼져 있어요. 'Windows 기능 켜기/끄기'에서 'Windows 샌드박스'를 체크하고 PC를 다시 시작해 주세요.";
                 default: return "윈도우에서만 쓸 수 있어요.";
             }
         }

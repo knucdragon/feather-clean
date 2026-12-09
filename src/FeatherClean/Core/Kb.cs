@@ -231,7 +231,7 @@ namespace FeatherClean.Core
             E(2, @"MicrosoftEdgeAutoLaunch|Microsoft Edge", "엣지를 미리 실행해 두는 기능이에요. 엣지를 쓰지 않아도 백그라운드에 상주하며 메모리를 차지해요.", "꺼 두세요. 엣지를 처음 켤 때만 조금 느려져요."),
             E(2, @"PC Manager", "MS PC 정리 도구예요.", "꺼 두세요."),
             E(2, @"^XBOX$|GamingApp|XboxApp", "Xbox 앱이에요.", "꺼 두고 게임할 때만 켜세요."),
-            E(2, @"^터미널$|Windows Terminal|WindowsTerminal", "윈도우 터미널이에요.", "꺼 두고 필요할 때 켜세요."),
+            E(2, @"^터미널$|Windows Terminal|WindowsTerminal", "Windows 터미널이에요. 명령어를 입력하는 창이에요.", "꺼 두고 필요할 때 켜세요."),
             E(2, @"Adobe|AdobeGC|CCXProcess|Acrobat|iTunesHelper|jusched|Java Update|QuickTime|Apple Push", "업데이트를 확인하거나 원래 프로그램을 돕는 보조 프로그램이에요. 백그라운드에 늘 상주해요.", "꺼 두세요. 원래 프로그램은 그대로 쓸 수 있어요."),
             E(2, @"ApCent|APP Center|GIGABYTE|AORUS|EasyTune", "기가바이트 메인보드 도구예요.", "꺼 두세요. '설치된 프로그램' 화면에서 지우는 편이 더 좋아요."),
             E(2, @"Google Play Games|GooglePlayGames", "구글 플레이 게임즈예요.", "꺼 두세요."),

@@ -31,7 +31,7 @@ namespace FeatherClean.Pages
             get
             {
                 if (S.Running == null) return null;
-                int n = S.Running.Count(g => g.Background && (g.Priority == 1 || g.Priority == 2 || g.Tag == Kb.SecurityTag));
+                int n = S.BackgroundToTidy;
                 return n > 0 ? n.ToString() : null;
             }
         }

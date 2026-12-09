@@ -32,7 +32,7 @@ namespace FeatherClean.Pages
                 var color = state == SandboxState.HomeEdition ? Theme.Warn : Theme.AccentDeep;
                 var soft = state == SandboxState.HomeEdition ? Theme.WarnSoft : Theme.AccentSoft;
                 UIElement act = null;
-                if (state == SandboxState.FeatureOff) act = U.Btn("윈도우 기능 켜기 열기", Sandbox.OpenFeatures, "Soft");
+                if (state == SandboxState.FeatureOff) act = U.Btn("Windows 기능 켜기/끄기 열기", Sandbox.OpenFeatures, "Soft");
                 var ban = U.Banner(state == SandboxState.HomeEdition ? "warn" : "info", Sandbox.StateText(state), color, soft, act);
                 ban.Margin = new Thickness(0, 14, 0, 0);
                 d.Body.Children.Add(ban);
@@ -47,7 +47,7 @@ namespace FeatherClean.Pages
                 }
                 if (state == SandboxState.FeatureOff)
                 {
-                    var how = U.Sub("켜는 방법: 'Windows 기능 켜기/끄기' 창에서 'Windows Sandbox'를 체크하고 확인을 누른 뒤 PC를 다시 시작하세요. 바이오스에서 가상화(VT-x·SVM)가 켜져 있어야 해요.", 12.5, true);
+                    var how = U.Sub("켜는 방법: 'Windows 기능 켜기/끄기' 창에서 'Windows 샌드박스'를 체크하고 확인을 누른 뒤 PC를 다시 시작하세요. 바이오스에서 가상화(VT-x·SVM)가 켜져 있어야 해요.", 12.5, true);
                     how.Margin = new Thickness(2, 10, 0, 0);
                     d.Body.Children.Add(how);
                 }

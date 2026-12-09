@@ -52,6 +52,9 @@ namespace FeatherClean.Ui
         public int StartupRecommended { get { return Startups == null ? 0 : Startups.Count(s => s.Enabled && s.Priority == 2); } }
         public int StartupLeftovers { get { return Startups == null ? 0 : Startups.Count(s => s.Priority == 1); } }
         public int BackgroundCount { get { return Running == null ? 0 : Running.Count(g => g.Background); } }
+        public long BackgroundMemory { get { return Running == null ? 0 : Running.Where(g => g.Background).Sum(g => g.Memory); } }
+        /// <summary>백그라운드에 상주하면서 지우기 권장·안 쓰면 지우기·보안 모듈인 것 (홈 카드와 메뉴 숫자 공통)</summary>
+        public int BackgroundToTidy { get { return Running == null ? 0 : Running.Count(g => g.Background && (g.Priority == 1 || g.Priority == 2 || g.Tag == Kb.SecurityTag)); } }
 
         /// <summary>'추천대로 한 번에 정리'에 넣는 것 — 홈 화면 숫자와 실제 정리 목록이 같도록 한곳에서 정함</summary>
         public List<JunkItem> RecommendedJunk()

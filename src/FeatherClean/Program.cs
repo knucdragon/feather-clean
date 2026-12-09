@@ -343,8 +343,8 @@ namespace FeatherClean
             while (!t.IsCompleted) { Pump(); Thread.Sleep(50); }
             if (err != null) { Fail("실제 검사: " + err); return; }
             Check("실제: 프로그램 목록 읽음", s.Apps != null && s.Apps.Count > 3);
-            Check("실제: 켜질 때 목록 읽음", s.Startups != null && s.Startups.Count > 0);
-            Check("실제: 떠 있는 것 읽음", s.Running != null);
+            Check("실제: 시작프로그램 목록 읽음", s.Startups != null && s.Startups.Count > 0);
+            Check("실제: 실행 중인 프로그램 읽음", s.Running != null);
             Check("실제: 청소 항목 잼", s.Junk != null && s.Junk.Count > 10);
 
             // 실제 자료로도 찍어 봄 — 상태만 바꿔 끼움
