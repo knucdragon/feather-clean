@@ -94,13 +94,13 @@ namespace FeatherClean.Core
             if (it.Missing && it.Kind != StartupKind.Service && it.Kind != StartupKind.StoreApp)
             {
                 it.Priority = 1;
-                it.Role = "프로그램이 지워졌는데 등록만 남은 잔재";
-                it.Impact = "삭제해도 영향 없음";
+                it.Role = "프로그램은 지워졌는데 켜질 때 실행하라는 등록만 남아 있어요.";
+                it.Impact = "지워도 PC에 영향을 주지 않아요.";
             }
             else if (!r.Matched && it.Kind != StartupKind.Service)
             {
-                it.Role = string.IsNullOrEmpty(it.Publisher) ? "" : it.Publisher + " 프로그램";
-                it.Impact = "꺼도 프로그램은 그대로 — 필요할 때 직접 실행";
+                it.Role = string.IsNullOrEmpty(it.Publisher) ? "" : "'" + it.Publisher + "'에서 만든 프로그램이에요.";
+                it.Impact = "꺼도 프로그램은 그대로 있어요. 필요할 때 직접 켜면 돼요.";
             }
             it.Owner = OwnerOf(it.ExePath, it.Publisher, it.Name, apps);
         }

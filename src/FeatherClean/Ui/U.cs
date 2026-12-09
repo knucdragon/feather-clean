@@ -169,7 +169,7 @@ namespace FeatherClean.Ui
         }
 
         public static Border AdminChip() { return Chip("관리자", Theme.Sub, Theme.Hover, "key", 11); }
-        public static Border SecurityChip() { return Chip("보안 모듈", Theme.Mint, Theme.MintSoft, "bank", 11); }
+        public static Border SecurityChip() { return Chip("은행·공공 보안", Theme.Mint, Theme.MintSoft, "bank", 11); }
 
         /// <summary>가로 막대 (용량 비율)</summary>
         public static FrameworkElement Bar(double ratio, Color fill, double height = 8, double width = double.NaN)
@@ -200,6 +200,29 @@ namespace FeatherClean.Ui
             c.Checked += (s, e) => Safe(() => changed(true));
             c.Unchecked += (s, e) => Safe(() => changed(false));
             return c;
+        }
+
+        /// <summary>
+        /// 프로그램 설명 두 줄 — 무엇인지(role) + 지우거나 끄면 어떻게 되는지(impact).
+        /// impact 맨 앞 '⚠'는 주의 색과 경고 그림으로 바꿔 보여 줌
+        /// </summary>
+        public static FrameworkElement Explain(string role, string impact, double size = 12.5)
+        {
+            var v = new StackPanel { Margin = new Thickness(0, 5, 0, 0) };
+            if (!string.IsNullOrEmpty(role)) v.Children.Add(T(role, size, null, Theme.B(Theme.Ink), true));
+            if (string.IsNullOrEmpty(impact)) return v;
+            bool warn = impact.StartsWith("⚠");
+            var text = warn ? impact.TrimStart('⚠', ' ') : impact;
+            var t = T(text, size, warn ? FontWeights.SemiBold : (FontWeight?)null, Theme.B(warn ? Theme.Warn : Theme.Sub), true);
+            var row = new DockPanel { Margin = new Thickness(0, string.IsNullOrEmpty(role) ? 0 : 2, 0, 0) };
+            var mark = warn ? Emo.Img("warn", size + 1) : Emo.Glyph("\uE76C", size - 3, Theme.B(Theme.Faint));
+            mark.Margin = new Thickness(0, warn ? 1 : 4, 5, 0);
+            mark.VerticalAlignment = VerticalAlignment.Top;
+            DockPanel.SetDock(mark, Dock.Left);
+            row.Children.Add(mark);
+            row.Children.Add(t);
+            v.Children.Add(row);
+            return v;
         }
 
         /// <summary>목록 한 줄 (마우스를 올리면 살짝 칠함)</summary>

@@ -28,7 +28,7 @@ namespace FeatherClean.Pages
 
         private static readonly string[][] Filters =
         {
-            new[] { "all", "전체" }, new[] { "remove", "지워도 됨" }, new[] { "security", "보안 모듈" }, new[] { "unused", "안 쓰면 삭제" },
+            new[] { "all", "전체" }, new[] { "remove", "지워도 됨" }, new[] { "security", "은행·공공 보안" }, new[] { "unused", "안 쓰면 삭제" },
             new[] { "dev", "개발 도구" }, new[] { "check", "확인 필요" }, new[] { "keep", "유지" }, new[] { "orphan", "잔재 항목" },
         };
 
@@ -49,7 +49,7 @@ namespace FeatherClean.Pages
 
         public override FrameworkElement Build()
         {
-            var head = U.PageHead("package", "프로그램", "지워도 되는 순서대로 보여 줌. 모르는 프로그램은 역할 설명과 웹 검색으로 확인하고, 여러 개를 골라 한 번에 지움",
+            var head = U.PageHead("package", "프로그램", "지워도 되는 순서대로 보여 드려요. 모르는 프로그램은 설명과 웹 검색으로 확인하고, 여러 개를 골라 한 번에 지울 수 있어요.",
                 U.GlyphBtn(Emo.GRefresh, () => S.RescanApps(), "다시 검사"));
             if (S.Apps == null || S.ScanningApps)
                 return Frame(head, U.Empty("m-search", "설치된 프로그램을 읽는 중이에요", "제어판 목록과 스토어 앱을 함께 확인함"));
@@ -109,13 +109,13 @@ namespace FeatherClean.Pages
             var im = Emo.Img("bank", 34);
             im.Margin = new Thickness(0, 0, 14, 0);
             g.Children.Add(im);
-            var title = sec > 0 ? "금융·공공 보안 모듈 " + sec + "개가 깔려 있어요" : "은행·공공 보안 프로그램, PC에 깔지 않고 쓰기";
-            var desc = sec > 0 ? "지워도 사이트에서 필요하면 다시 깔라고 안내함. 다음부터는 샌드박스(1회용 가상 PC)에서 열면 PC에 남지 않음"
-                               : "샌드박스(1회용 가상 PC)에서 홈택스·은행을 열면 보안 프로그램이 창을 닫을 때 함께 사라짐";
+            var title = sec > 0 ? "은행·공공 사이트용 보안 프로그램이 " + sec + "개 깔려 있어요" : "은행·공공 보안 프로그램, PC에 깔지 않고 쓰기";
+            var desc = sec > 0 ? "늘 떠 있으면서 PC 속도에 영향을 줘요. 지워도 사이트에서 필요하면 다시 깔라고 알려 줘요. 다음부터는 샌드박스(한 번 쓰고 사라지는 가상 PC)에서 열면 PC에 남지 않아요."
+                               : "샌드박스(한 번 쓰고 사라지는 가상 PC)에서 홈택스나 은행을 열면, 창을 닫을 때 보안 프로그램도 함께 사라져요.";
             g.Children.Add(At(U.V(U.T(title, 14.5, FontWeights.Bold), U.M(U.Sub(desc, 12.5, true), 0, 3, 0, 0)), 1));
             if (sec > 0)
             {
-                var only = U.Btn("보안 모듈만 보기", () => { Filter = "security"; W.Render(); }, "Pill");
+                var only = U.Btn("보안 프로그램만 보기", () => { Filter = "security"; W.Render(); }, "Pill");
                 only.Margin = new Thickness(12, 0, 0, 0);
                 g.Children.Add(At(only, 2));
             }
@@ -176,13 +176,8 @@ namespace FeatherClean.Pages
                 a.IsSecurityModule ? U.SecurityChip() : null, a.IsStoreApp ? U.Chip("스토어 앱", Theme.Sub, Theme.Hover) : null);
             var meta = string.Join(" · ", new[] { a.Publisher, string.IsNullOrEmpty(a.Version) ? null : "v" + a.Version, a.InstallDate == DateTime.MinValue ? null : Fmt.Date(a.InstallDate) + " 설치" }.Where(x => !string.IsNullOrEmpty(x)));
             var info = U.V(title, U.M(U.Sub(meta, 12), 0, 3, 0, 0));
-            if (!string.IsNullOrEmpty(a.Role))
-            {
-                var role = U.T(a.Role + (string.IsNullOrEmpty(a.Impact) ? "" : "  →  " + a.Impact), 12.5, null, Theme.B(a.Impact.StartsWith("⚠") ? Theme.Warn : Theme.Ink), true);
-                role.Margin = new Thickness(0, 4, 0, 0);
-                info.Children.Add(role);
-            }
-            else info.Children.Add(U.M(U.Sub("판단 규칙에 없는 프로그램 — 모르면 '웹 검색'으로 확인", 12.5), 0, 4, 0, 0));
+            if (!string.IsNullOrEmpty(a.Role)) info.Children.Add(U.Explain(a.Role, a.Impact));
+            else info.Children.Add(U.Explain(null, "판단 규칙에 없는 프로그램이에요. 무엇인지 모르겠으면 '웹 검색'으로 먼저 확인해 보세요."));
             g.Children.Add(At(info, 2));
             var size = U.T(a.Size > 0 ? Fmt.Size(a.Size) : "", 13, FontWeights.SemiBold, Theme.B(Theme.Sub));
             size.HorizontalAlignment = HorizontalAlignment.Right;

@@ -16,7 +16,7 @@ namespace FeatherClean.Pages
         public static void Run(MainWindow w)
         {
             var s = w.S;
-            var junk = (s.Junk ?? new List<JunkItem>()).Where(j => j.Safe && j.DefaultOn && j.HasAnything && !j.Blocked).ToList();
+            var junk = (s.Junk ?? new List<JunkItem>()).Where(j => j.Safe && j.DefaultOn && j.HasAnything && !j.Blocked && (Env.IsAdmin || !j.NeedsAdmin)).ToList();
             var starts = (s.Startups ?? new List<StartupItem>()).Where(x => x.Enabled && x.Priority == 2 && (Env.IsAdmin || !x.NeedsAdmin)).ToList();
             var leftovers = (s.Startups ?? new List<StartupItem>()).Where(x => x.Priority == 1 && x.Missing && (Env.IsAdmin || !x.NeedsAdmin) && (x.Kind == StartupKind.Run || x.Kind == StartupKind.Folder)).ToList();
             if (junk.Count == 0 && starts.Count == 0 && leftovers.Count == 0)
@@ -100,11 +100,11 @@ namespace FeatherClean.Pages
             });
         }
 
-        private static TextBlock Head(string emoji, string text)
+        private static FrameworkElement Head(string emoji, string text)
         {
-            var t = U.T(text, 13, FontWeights.Bold, Theme.B(Theme.Sub));
-            t.Margin = new Thickness(2, 12, 0, 4);
-            return t;
+            var h = U.H(Emo.Img(emoji, 18), U.M(U.T(text, 13, FontWeights.Bold, Theme.B(Theme.Sub)), 8, 0, 0, 0));
+            h.Margin = new Thickness(2, 12, 0, 4);
+            return h;
         }
 
         private static FrameworkElement Line(string name, string right, string sub, Action<bool> changed)
@@ -117,7 +117,7 @@ namespace FeatherClean.Pages
             c.Margin = new Thickness(0, 0, 10, 0);
             c.VerticalAlignment = VerticalAlignment.Top;
             g.Children.Add(c);
-            var v = U.V(U.T(name, 13.5, FontWeights.SemiBold), string.IsNullOrEmpty(sub) ? null : U.Sub(sub, 12));
+            var v = U.V(U.T(name, 13.5, FontWeights.SemiBold), string.IsNullOrEmpty(sub) ? null : U.Sub(sub, 12, true));
             Grid.SetColumn(v, 1);
             g.Children.Add(v);
             var r = U.Sub(right, 12.5);

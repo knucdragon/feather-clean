@@ -34,7 +34,7 @@ namespace FeatherClean.Pages
             var grid = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 0, -6, 0) };
             grid.Children.Add(Stat("broom", "청소", S.ScanningJunk ? null : Fmt.Size(S.JunkAll), "정리하면 확보되는 공간", "clean"));
             grid.Children.Add(Stat("package", "프로그램", S.ScanningApps ? null : S.AppsRemovable + "개",
-                S.SecurityModules > 0 ? "지워도 되는 프로그램 · 보안 모듈 " + S.SecurityModules + "개" : "지워도 되는 프로그램", "apps"));
+                S.SecurityModules > 0 ? "지워도 되는 프로그램 · 은행 보안 " + S.SecurityModules + "개" : "지워도 되는 프로그램", "apps"));
             grid.Children.Add(Stat("rocket", "켜질 때", S.ScanningStartup ? null : S.StartupOn + "개", "켜짐 · 끄기 권장 " + S.StartupRecommended + "개", "startup"));
             var ram = S.Info == null ? null : Fmt.Size(S.Info.RamTotal - S.Info.RamFree);
             var top = S.Running == null ? null : S.Running.OrderByDescending(r => r.Memory).FirstOrDefault();

@@ -38,10 +38,10 @@ namespace FeatherClean.Pages
                 d.Body.Children.Add(ban);
                 if (state == SandboxState.HomeEdition)
                 {
-                    var alt = U.Sub("대신 이렇게 하면 됨: 필요할 때만 보안 프로그램을 깔고, 다 쓰면 '프로그램' 화면의 '보안 모듈' 거르기로 한꺼번에 지우기", 12.5, true);
+                    var alt = U.Sub("대신 이렇게 하면 돼요. 필요할 때만 보안 프로그램을 깔고, 다 쓰면 '프로그램' 화면의 '은행·공공 보안' 거르기로 한꺼번에 지우세요.", 12.5, true);
                     alt.Margin = new Thickness(2, 10, 0, 0);
                     d.Body.Children.Add(alt);
-                    d.AddButton("보안 모듈 보러 가기", "Soft", x => { x.Close(false); AppsPage.Filter = "security"; w.Navigate("apps"); });
+                    d.AddButton("보안 프로그램 보러 가기", "Soft", x => { x.Close(false); AppsPage.Filter = "security"; w.Navigate("apps"); });
                     d.AddButton("닫기", "Pill", x => x.Close(false));
                     return d;
                 }

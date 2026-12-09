@@ -84,8 +84,8 @@ namespace FeatherClean.Core
             if (a.IsOrphan && !r.Matched)
             {
                 a.Priority = 1;
-                a.Role = "목록에만 남은 잔재 — 프로그램 파일이 없음";
-                a.Impact = "목록 정리만 함 (이미 지워진 프로그램)";
+                a.Role = "프로그램은 이미 지워졌는데 설치 목록에만 이름이 남아 있어요.";
+                a.Impact = "목록에서 이름만 지워요. PC에 영향을 주지 않아요.";
             }
         }
 

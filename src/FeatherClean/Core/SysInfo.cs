@@ -189,41 +189,42 @@ namespace FeatherClean.Core
             if (sd != null && sd.Total > 0)
             {
                 double free = sd.FreeRatio;
-                var detail = sd.Letter + " 여유 " + Fmt.Size(sd.Free) + " (" + Fmt.Percent(free) + ")";
-                if (free < 0.10) f.Add(new Finding { Level = Level.Danger, Title = "시스템 드라이브 공간이 거의 없음", Detail = detail + " — 10% 아래면 윈도 업데이트·임시 파일 때문에 느려짐", Action = "space", ActionText = "용량 보기" });
-                else if (free < 0.15) f.Add(new Finding { Level = Level.Warn, Title = "시스템 드라이브 여유가 적음", Detail = detail + " — 15~20% 이상을 권장", Action = "space", ActionText = "용량 보기" });
-                else f.Add(new Finding { Level = Level.Good, Title = "시스템 드라이브 여유 충분", Detail = detail });
+                var detail = sd.Letter.TrimEnd(':') + " 드라이브에 " + Fmt.Size(sd.Free) + "(" + Fmt.Percent(free) + ")가 남아 있어요";
+                if (free < 0.10) f.Add(new Finding { Level = Level.Danger, Title = "시스템 드라이브 공간이 거의 없어요", Detail = detail + ". 10%보다 적으면 윈도 업데이트와 임시 파일이 쌓일 자리가 없어서 PC가 느려져요", Action = "space", ActionText = "용량 보기" });
+                else if (free < 0.15) f.Add(new Finding { Level = Level.Warn, Title = "시스템 드라이브 여유가 적어요", Detail = detail + ". 15~20% 넘게 비워 두면 PC가 쾌적해요", Action = "space", ActionText = "용량 보기" });
+                else f.Add(new Finding { Level = Level.Good, Title = "시스템 드라이브 여유가 충분해요", Detail = detail });
             }
             if (s.RamTotal > 0)
             {
                 var top = running == null ? null : running.OrderByDescending(r => r.Memory).FirstOrDefault();
-                var topText = top == null ? "" : " · 가장 많이 쓰는 것: " + top.Name + " " + Fmt.Size(top.Memory);
-                if (s.RamLoad >= 85) f.Add(new Finding { Level = Level.Warn, Title = "메모리를 많이 쓰는 중", Detail = "사용률 " + s.RamLoad + "% (" + Fmt.Size(s.RamTotal - s.RamFree) + " / " + Fmt.Size(s.RamTotal) + ")" + topText, Action = "running", ActionText = "떠 있는 프로그램 보기" });
-                else f.Add(new Finding { Level = Level.Good, Title = "메모리 여유 있음", Detail = "사용률 " + s.RamLoad + "% · 전체 " + Fmt.Size(s.RamTotal) });
+                var topText = top == null ? "" : ". 가장 많이 쓰는 프로그램은 " + top.Name + "(" + Fmt.Size(top.Memory) + ")";
+                if (s.RamLoad >= 85) f.Add(new Finding { Level = Level.Warn, Title = "메모리를 많이 쓰고 있어요", Detail = "전체 " + Fmt.Size(s.RamTotal) + " 가운데 " + s.RamLoad + "%를 쓰는 중" + topText + ". 떠 있는 프로그램을 끄면 PC가 가벼워져요", Action = "running", ActionText = "떠 있는 프로그램 보기" });
+                else f.Add(new Finding { Level = Level.Good, Title = "메모리 여유가 있어요", Detail = "전체 " + Fmt.Size(s.RamTotal) + " 가운데 " + s.RamLoad + "%를 쓰는 중" });
             }
             if (startups != null)
             {
                 int on = startups.Count(x => x.Enabled && x.Kind != StartupKind.Service && x.Kind != StartupKind.Task);
                 int rec = startups.Count(x => x.Enabled && (x.Priority == 2 || x.Priority == 1));
-                if (rec > 0) f.Add(new Finding { Level = on >= 10 ? Level.Warn : Level.Info, Title = "켜질 때 같이 뜨는 프로그램 " + on + "개", Detail = "끄기 권장 " + rec + "개 — 끄면 부팅이 빨라지고 메모리가 남음 (다시 켤 수 있음)", Action = "startup", ActionText = "켜질 때 보기" });
-                else f.Add(new Finding { Level = Level.Good, Title = "켜질 때 뜨는 프로그램 정리됨", Detail = "켜짐 " + on + "개" });
+                if (rec > 0) f.Add(new Finding { Level = on >= 10 ? Level.Warn : Level.Info, Title = "PC를 켤 때 같이 뜨는 프로그램이 " + on + "개예요", Detail = "그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요. 언제든 다시 켤 수 있어요", Action = "startup", ActionText = "켜질 때 보기" });
+                else f.Add(new Finding { Level = Level.Good, Title = "켜질 때 뜨는 프로그램이 잘 정리돼 있어요", Detail = "지금 켜져 있는 것은 " + on + "개예요" });
             }
             if (s.Uptime.TotalDays >= 7)
-                f.Add(new Finding { Level = Level.Info, Title = "오래 켜 둔 상태", Detail = "마지막 재시작 " + Fmt.Duration(s.Uptime) + " 전 — 다시 시작하면 메모리·임시 파일이 정리됨" });
+                f.Add(new Finding { Level = Level.Info, Title = "PC를 오래 켜 두었어요", Detail = "마지막으로 다시 시작한 지 " + Fmt.Duration(s.Uptime) + " 지났어요. 다시 시작하면 메모리와 임시 파일이 정리돼요" });
             if (s.RebootPending)
-                f.Add(new Finding { Level = Level.Warn, Title = "업데이트 마무리를 위해 재시작이 필요함", Detail = "재시작 전까지 일부 업데이트가 반쯤 적용된 상태" });
+                f.Add(new Finding { Level = Level.Warn, Title = "업데이트를 마치려면 다시 시작해야 해요", Detail = "다시 시작하기 전까지는 일부 업데이트가 반만 적용돼 있어요" });
             if (s.PowerPlan == "절전")
-                f.Add(new Finding { Level = Level.Warn, Title = "전원 모드가 '절전'", Detail = "CPU 속도를 낮추는 설정 — 전원에 꽂아 쓰면 '균형 조정' 권장", Action = "power", ActionText = "전원 설정 열기" });
+                f.Add(new Finding { Level = Level.Warn, Title = "전원 모드가 '절전'으로 되어 있어요", Detail = "절전 모드는 CPU 속도를 낮춰요. 전원을 꽂아 쓸 때는 '균형 조정'이 좋아요", Action = "power", ActionText = "전원 설정 열기" });
             if (sd != null && sd.Ssd == false)
-                f.Add(new Finding { Level = Level.Info, Title = "윈도가 하드디스크(HDD)에 설치됨", Detail = "체감 속도는 SSD로 바꾸는 효과가 가장 큼" });
+                f.Add(new Finding { Level = Level.Info, Title = "윈도가 하드디스크(HDD)에 깔려 있어요", Detail = "SSD로 바꾸면 체감 속도가 가장 크게 좋아져요" });
             if (junk > 512L * 1024 * 1024)
-                f.Add(new Finding { Level = junk > 5L * 1024 * 1024 * 1024 ? Level.Warn : Level.Info, Title = "정리하면 " + Fmt.Size(junk) + " 확보", Detail = "임시 파일·캐시·설치 잔재", Action = "clean", ActionText = "청소 보기" });
+                f.Add(new Finding { Level = junk > 5L * 1024 * 1024 * 1024 ? Level.Warn : Level.Info, Title = "정리하면 " + Fmt.Size(junk) + "를 비울 수 있어요", Detail = "임시 파일, 브라우저·앱이 쌓아 둔 캐시, 설치하고 남은 파일이에요", Action = "clean", ActionText = "청소 보기" });
             if (apps != null)
             {
                 int del = apps.Count(a => a.Priority == 1 || a.Priority == 2);
                 int sec = apps.Count(a => a.IsSecurityModule);
-                if (del > 0) f.Add(new Finding { Level = Level.Info, Title = "지워도 되는 프로그램 " + del + "개", Detail = sec > 0 ? "금융·공공 보안 모듈 " + sec + "개 포함" : "광고형·상주 프로그램 등", Action = "apps", ActionText = "프로그램 보기" });
+                if (del > 0) f.Add(new Finding { Level = Level.Info, Title = "지워도 되는 프로그램이 " + del + "개 있어요", Detail = sec > 0 ? "은행·공공 사이트용 보안 프로그램 " + sec + "개가 들어 있어요. 늘 떠 있으면서 PC 속도에 영향을 줘요" : "광고를 띄우거나 늘 떠 있는 프로그램이에요", Action = "apps", ActionText = "프로그램 보기" });
             }
+            foreach (var x in f) if (!string.IsNullOrEmpty(x.Detail) && !x.Detail.EndsWith(".")) x.Detail += ".";
             return f.OrderBy(x => x.Level).ToList();
         }
     }

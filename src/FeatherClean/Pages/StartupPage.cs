@@ -40,10 +40,10 @@ namespace FeatherClean.Pages
 
         public override FrameworkElement Build()
         {
-            var head = U.PageHead("rocket", "켜질 때", "PC를 켤 때 같이 뜨는 것. 끄기는 등록을 지우지 않고 멈춰만 둬서 언제든 다시 켤 수 있음",
+            var head = U.PageHead("rocket", "켜질 때", "PC를 켤 때 같이 뜨는 프로그램이에요. 끄면 등록은 그대로 두고 멈춰만 두니까 언제든 다시 켤 수 있어요.",
                 U.GlyphBtn(Emo.GRefresh, () => S.RescanStartup(), "다시 검사"));
             if (S.Startups == null || S.ScanningStartup)
-                return Frame(head, U.Empty("m-search", "켜질 때 뜨는 것을 찾는 중이에요", "시작프로그램·예약 작업·서비스를 확인함"));
+                return Frame(head, U.Empty("m-search", "켜질 때 뜨는 것을 찾는 중이에요", "시작프로그램, 예약 작업, 서비스를 차례로 확인해요."));
 
             var body = new StackPanel();
             if (!Env.IsAdmin && S.Startups.Any(x => x.NeedsAdmin && x.Enabled && (x.Priority == 1 || x.Priority == 2)))
@@ -82,7 +82,7 @@ namespace FeatherClean.Pages
 
             var todo = S.Startups.Where(x => x.Enabled && x.Priority == 2 && (Env.IsAdmin || !x.NeedsAdmin)).ToList();
             var left = U.V(U.T("켜짐 " + S.StartupOn + "개 · 끄기 권장 " + todo.Count + "개", 15, FontWeights.Bold),
-                U.Sub("예약 작업·서비스는 자세히 아는 경우에만 바꾸는 걸 권함", 12));
+                U.Sub("예약 작업과 서비스는 잘 아는 것만 바꾸는 편이 좋아요.", 12));
             var go = U.Btn("권장대로 끄기", () => ApplyRecommended(todo), "Primary", "sparkles");
             go.IsEnabled = todo.Count > 0;
             return Frame(head, body, Footer(left, go));
@@ -148,8 +148,7 @@ namespace FeatherClean.Pages
                 x.NeedsAdmin ? U.M(U.AdminChip(), 6, 0, 0, 0) : null,
                 x.Running ? U.M(U.Chip("실행 중", Theme.Ok, Theme.OkSoft, null, 11), 6, 0, 0, 0) : null);
             var info = U.V(title);
-            if (!string.IsNullOrEmpty(x.Role))
-                info.Children.Add(U.M(U.T(x.Role + (string.IsNullOrEmpty(x.Impact) ? "" : "  →  " + x.Impact), 12.5, null, Theme.B(x.Impact.StartsWith("⚠") ? Theme.Warn : Theme.Ink), true), 0, 4, 0, 0));
+            if (!string.IsNullOrEmpty(x.Role) || !string.IsNullOrEmpty(x.Impact)) info.Children.Add(U.Explain(x.Role, x.Impact));
             var meta = string.Join(" · ", new[] { x.Publisher, x.Trigger, x.Location }.Where(s => !string.IsNullOrEmpty(s)));
             var m = U.Sub(meta, 12);
             m.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -184,7 +183,7 @@ namespace FeatherClean.Pages
             if (!CanChange(x)) { W.Render(); return; }
             if (!on && (x.Priority == 9 || x.Impact.StartsWith("⚠")))
             {
-                if (!Ask.Confirm("warn", x.Name + "을(를) 끌까요?", string.IsNullOrEmpty(x.Impact) ? "유지를 권하는 항목임" : x.Impact.TrimStart('⚠', ' '), null, "그래도 끄기", true)) { W.Render(); return; }
+                if (!Ask.Confirm("warn", "'" + x.Name + "' 끌까요?", string.IsNullOrEmpty(x.Impact) ? "켜 두기를 권하는 항목이에요." : x.Impact.TrimStart('⚠', ' '), null, "그래도 끄기", true)) { W.Render(); return; }
             }
             var err = StartupScanner.SetEnabled(x, on);
             if (err != null) { Ask.Info("바꾸지 못했어요", x.Name + ": " + err, "warn"); W.Render(); return; }
@@ -197,8 +196,8 @@ namespace FeatherClean.Pages
         private void ApplyRecommended(List<StartupItem> todo)
         {
             if (todo.Count == 0) return;
-            if (!Ask.Confirm("sparkles", "끄기 권장 " + todo.Count + "개를 끌까요?", "등록은 그대로 두고 꺼 둠 — 언제든 다시 켤 수 있음",
-                todo.Select(x => x.Name + " — " + (string.IsNullOrEmpty(x.Role) ? x.KindLabel : x.Role)).ToList(), "끄기")) return;
+            if (!Ask.Confirm("sparkles", "끄기 권장 " + todo.Count + "개를 끌까요?", "등록은 그대로 두고 꺼 두기만 해요. 언제든 다시 켤 수 있어요.",
+                todo.Select(x => x.Name + " — " + x.KindLabel).ToList(), "끄기")) return;
             var errs = new List<string>();
             foreach (var x in todo)
             {
@@ -206,7 +205,7 @@ namespace FeatherClean.Pages
                 if (err == null) History.Add(new HistoryEntry { Kind = "켜질 때 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key });
                 else errs.Add(x.Name + ": " + err);
             }
-            S.LastNote = "켜질 때 뜨는 것 " + (todo.Count - errs.Count) + "개를 껐어요 — 다음 부팅부터 빨라짐";
+            S.LastNote = "켜질 때 뜨는 프로그램 " + (todo.Count - errs.Count) + "개를 껐어요. 다음에 PC를 켤 때부터 빨라져요.";
             if (errs.Count > 0) Ask.Info("일부는 끄지 못했어요", string.Join("\n", errs), "warn");
             S.Notify();
         }
@@ -214,7 +213,7 @@ namespace FeatherClean.Pages
         private void DeleteLeftover(StartupItem x)
         {
             if (!CanChange(x)) return;
-            if (!Ask.Confirm("trash", "잔재 등록을 지울까요?", "실행 파일이 없는 등록이라 지워도 영향 없음" + (x.Kind == StartupKind.Folder ? " — 바로 가기는 휴지통으로 감" : ""),
+            if (!Ask.Confirm("trash", "잔재 등록을 지울까요?", "실행 파일이 없는 등록이라 지워도 PC에 영향을 주지 않아요." + (x.Kind == StartupKind.Folder ? " 바로 가기는 휴지통으로 옮겨요." : ""),
                 new List<string> { x.Name + " — " + x.Location, x.Command }, "삭제")) return;
             var err = StartupScanner.Delete(x);
             if (err != null) { Ask.Info("지우지 못했어요", err, "warn"); return; }

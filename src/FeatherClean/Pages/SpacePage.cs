@@ -52,8 +52,8 @@ namespace FeatherClean.Pages
         {
             var p = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
             var targets = new List<KeyValuePair<string, string>>();
-            if (S.Info != null) foreach (var d in S.Info.Drives) targets.Add(new KeyValuePair<string, string>(d.Letter + " 드라이브", d.Letter.TrimEnd('\\') + "\\"));
-            else foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed)) targets.Add(new KeyValuePair<string, string>(d.Name.TrimEnd('\\') + " 드라이브", d.Name));
+            if (S.Info != null) foreach (var d in S.Info.Drives) targets.Add(new KeyValuePair<string, string>(d.Letter.TrimEnd(':', '\\') + " 드라이브", d.Letter.TrimEnd('\\') + "\\"));
+            else foreach (var d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed)) targets.Add(new KeyValuePair<string, string>(d.Name.TrimEnd('\\', ':') + " 드라이브", d.Name));
             targets.Add(new KeyValuePair<string, string>("내 사용자 폴더", AppPaths.User));
             targets.Add(new KeyValuePair<string, string>("다운로드", AppPaths.Downloads));
             foreach (var t in targets)
@@ -262,7 +262,7 @@ namespace FeatherClean.Pages
                 new KeyValuePair<string, string>("다운로드", AppPaths.Downloads), new KeyValuePair<string, string>("바탕화면", AppPaths.Desktop),
             };
             if (S.Info != null)
-                foreach (var d in S.Info.Drives.Where(x => !x.IsSystem)) cands.Add(new KeyValuePair<string, string>(d.Letter + " 드라이브 전체", d.Letter.TrimEnd('\\') + "\\"));
+                foreach (var d in S.Info.Drives.Where(x => !x.IsSystem)) cands.Add(new KeyValuePair<string, string>(d.Letter.TrimEnd(':', '\\') + " 드라이브 전체", d.Letter.TrimEnd('\\') + "\\"));
             foreach (var c in cands)
             {
                 if (string.IsNullOrEmpty(c.Value)) continue;

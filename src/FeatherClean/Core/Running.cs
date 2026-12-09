@@ -45,7 +45,7 @@ namespace FeatherClean.Core
                 var parts = new List<string>();
                 if (Procs.Any(p => p.Service != null)) parts.Add("서비스");
                 foreach (var a in AutoStarts.Where(x => x.Enabled && x.Kind != StartupKind.Service).Select(x => x.KindLabel).Distinct()) parts.Add(a);
-                if (parts.Count == 0) parts.Add(Background ? "다른 프로그램이 켬" : "직접 실행");
+                if (parts.Count == 0) parts.Add(Background ? "다른 프로그램이 켬" : "직접 켬");
                 return string.Join(" · ", parts.Distinct());
             }
         }
@@ -167,8 +167,10 @@ namespace FeatherClean.Core
             if (string.IsNullOrEmpty(g.Role))
             {
                 var desc = g.Procs.Select(p => FileMeta.Description(p.Path)).FirstOrDefault(d => d.Length > 0);
-                g.Role = desc ?? (g.Publisher.Length > 0 ? g.Publisher + " 프로그램" : "알 수 없는 프로그램");
-                g.Impact = g.Owner != null ? "안 쓰면 끄거나 지워도 됨 — 모르면 '웹 검색'으로 확인" : "설치 목록에 없는 프로그램 — 위치를 열어 확인";
+                if (desc != null) g.Role = "파일 설명에 '" + desc + "'라고 적혀 있어요." + (g.Publisher.Length > 0 ? " 만든 곳은 '" + g.Publisher + "'라고 나와요." : "");
+                else g.Role = g.Publisher.Length > 0 ? "'" + g.Publisher + "'에서 만든 프로그램이에요." : "어떤 프로그램인지 알려진 정보가 없어요.";
+                g.Impact = g.Owner != null ? "쓰지 않는다면 끄거나 지워도 돼요. 무엇인지 모르겠으면 '웹 검색'으로 먼저 확인해 보세요."
+                                           : "설치 목록에 없는 프로그램이에요. '위치 열기'로 어디에 있는지 먼저 확인해 보세요.";
             }
         }
 
