@@ -42,7 +42,7 @@ namespace FeatherClean.Pages
                 "임시 파일·캐시 " + junk.Count + "가지", "clean"));
             grid.Children.Add(Stat("rocket", "꺼도 되는 시작프로그램", S.ScanningStartup || S.Startups == null ? null : S.StartupRecommended + "개",
                 "부팅할 때 " + S.StartupOn + "개가 자동 실행돼요", "startup"));
-            grid.Children.Add(Stat("memory", "정리해도 되는 상주 프로그램", S.ScanningRunning || S.Running == null ? null : S.BackgroundToTidy + "개",
+            grid.Children.Add(Stat("memory", "정리할 상주 프로그램", S.ScanningRunning || S.Running == null ? null : S.BackgroundToTidy + "개",
                 S.Running == null ? "백그라운드에 상주하는 것" : "상주 " + S.BackgroundCount + "개가 메모리 " + Fmt.Size(S.BackgroundMemory) + " 차지", "running"));
             grid.Children.Add(Stat("package", "지워도 되는 프로그램", S.ScanningApps || S.Apps == null ? null : S.AppsRemovable + "개",
                 S.SecurityModules > 0 ? "은행·공공 보안 " + S.SecurityModules + "개 포함" : "광고·중복 프로그램 등", "apps"));
