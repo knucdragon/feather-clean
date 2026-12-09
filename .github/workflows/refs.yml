@@ -1,6 +1,6 @@
 name: 참조 어셈블리 내보내기
 
-# 리눅스 쪽에서 빠르게 문법 검사를 하려고 .NET Framework 4.8 참조 어셈블리(WPF 포함)를 refs 브랜치에 올림 (한 번만)
+# 리눅스 쪽에서 빠르게 문법 검사를 하려고 .NET Framework 4.8 참조 어셈블리(WPF 포함)를 refs 브랜치에 올림 (한 번만, 공개 저장소에서 다시 실행)
 on:
   workflow_dispatch:
   push:
