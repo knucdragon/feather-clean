@@ -69,7 +69,7 @@ namespace FeatherClean.Core
                         do
                         {
                             if (fd.cFileName == "." || fd.cFileName == "..") continue;
-                            var full = d + "\\" + fd.cFileName;
+                            var full = System.IO.Path.Combine(d, fd.cFileName);
                             if ((fd.dwFileAttributes & (uint)FileAttributes.Directory) != 0)
                             {
                                 if ((fd.dwFileAttributes & (uint)FileAttributes.ReparsePoint) == 0) stack.Push(full);

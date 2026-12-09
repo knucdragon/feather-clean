@@ -119,6 +119,7 @@ namespace FeatherClean.Core
     public static class Settings
     {
         private static Dictionary<string, string> _v;
+        private static readonly object Gate = new object();
         private static string FilePath { get { return Path.Combine(AppPaths.DataDir, "settings.ini"); } }
 
         private static Dictionary<string, string> V
@@ -141,13 +142,32 @@ namespace FeatherClean.Core
             }
         }
 
-        public static string Get(string k, string def) { string v; return V.TryGetValue(k, out v) ? v : def; }
+        public static string Get(string k, string def) { lock (Gate) { string v; return V.TryGetValue(k, out v) ? v : def; } }
         public static bool Bool(string k, bool def) { var v = Get(k, def ? "1" : "0"); return v == "1" || v == "true"; }
 
         public static void Set(string k, string v)
         {
-            V[k] = v;
-            try { File.WriteAllLines(FilePath, V.Select(kv => kv.Key + "=" + kv.Value), Encoding.UTF8); } catch { }
+            lock (Gate)
+            {
+                V[k] = v;
+                try { File.WriteAllLines(FilePath, V.Select(kv => kv.Key + "=" + kv.Value).ToList(), Encoding.UTF8); } catch { }
+            }
+        }
+
+        /// <summary>깃털클리너가 '수동'으로 바꾼 서비스 — 다음 검사 때도 '꺼 둔 것'으로 보여 주고 다시 켤 수 있게</summary>
+        public static HashSet<string> ServicesTurnedOff
+        {
+            get { return new HashSet<string>(Get("servicesOff", "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase); }
+        }
+
+        public static void MarkServiceOff(string name, bool off)
+        {
+            lock (Gate)
+            {
+                var set = ServicesTurnedOff;
+                if (off) set.Add(name); else set.Remove(name);
+                Set("servicesOff", string.Join("|", set));
+            }
         }
 
         public static void Set(string k, bool v) { Set(k, v ? "1" : "0"); }

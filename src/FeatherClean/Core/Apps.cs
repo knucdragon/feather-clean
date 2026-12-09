@@ -477,36 +477,21 @@ namespace FeatherClean.Core
         }
 
         /// <summary>
-        /// 스토어 앱 제거: 암호화·숨김 없는 평문 명령만 씀. 막히면 윈도 설정의 앱 목록을 열어 직접 지우게 안내
+        /// 스토어 앱 제거 — 윈도 패키지 관리자(PackageManager)를 직접 부름. PowerShell 같은 숨긴 명령은 쓰지 않음 (백신 오탐 방지).
+        /// 막히면 윈도 설정의 앱 목록을 열어 직접 지우게 안내
         /// </summary>
         private static string RemoveStoreApp(InstalledApp a, Action<string> status)
         {
+            if (status != null) status("스토어 앱 제거");
             try
             {
-                if (status != null) status("스토어 앱 제거");
-                var cmd = "Remove-AppxPackage -Package '" + a.PackageFullName.Replace("'", "''") + "'";
-                var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -Command \"" + cmd + "\"")
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardError = true,
-                    RedirectStandardOutput = true,
-                };
-                using (var p = Process.Start(psi))
-                {
-                    if (p != null)
-                    {
-                        p.StandardOutput.ReadToEnd();
-                        var err = p.StandardError.ReadToEnd();
-                        p.WaitForExit(300000);
-                        if (!string.IsNullOrWhiteSpace(err)) Log.Write("스토어 앱 제거 오류: " + err.Trim());
-                    }
-                }
+                var err = StoreRemover.Remove(a.PackageFullName);
+                if (err != null) Log.Write("스토어 앱 제거 오류: " + err);
             }
             catch (Exception ex) { Log.Write("스토어 앱 제거 실패: " + ex.Message); }
             if (!StoreApps.IsRegistered(a.PackageFullName)) return "삭제 완료";
             Shell.Open("ms-settings:appsfeatures");
-            return "자동 제거 안 됨 — 열린 윈도 설정 > 앱에서 직접 제거";
+            return "자동으로 못 지웠어요 — 열린 윈도 설정에서 지워 주세요";
         }
     }
 

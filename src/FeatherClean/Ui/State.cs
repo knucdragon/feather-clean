@@ -75,13 +75,15 @@ namespace FeatherClean.Ui
         public int AppsRemovable { get { return Apps == null ? 0 : Apps.Count(a => a.Priority == 1 || a.Priority == 2); } }
         public int SecurityModules { get { return Apps == null ? 0 : Apps.Count(a => a.IsSecurityModule); } }
 
-        private void Run(string what, Action work)
+        /// <summary>뒤에서 검사 — 실패해도 '검사 중' 표시가 남지 않게 done을 꼭 부름</summary>
+        private void Run(string what, Action work, Action done)
         {
             Task.Run(() =>
             {
                 var sw = Stopwatch.StartNew();
                 try { work(); }
                 catch (Exception ex) { Log.Write(what + " 검사 실패: " + ex); }
+                finally { try { done(); } catch { } }
                 Log.Write(what + " 검사 " + sw.ElapsedMilliseconds + "ms");
                 Notify();
             });
@@ -90,16 +92,16 @@ namespace FeatherClean.Ui
         /// <summary>처음 켤 때: PC 정보 → 프로그램 → 켜질 때 → 떠 있는 것 → 청소 순서로 (화면은 차례로 채워짐)</summary>
         public void ScanAll()
         {
-            if (Demo) return;
+            if (Demo || ScanningApps || ScanningStartup) return; // 이미 살펴보는 중
             ScanningApps = ScanningStartup = ScanningRunning = ScanningJunk = true;
             Notify();
             Task.Run(() =>
             {
                 try { Info = SysInfo.Read(); } catch (Exception ex) { Log.Write("PC 정보 실패: " + ex.Message); }
                 Notify();
-                try { Apps = AppScanner.Scan(); } catch (Exception ex) { Log.Write("프로그램 검사 실패: " + ex); Apps = new List<InstalledApp>(); }
+                try { Apps = AppScanner.Scan(); } catch (Exception ex) { Log.Write("프로그램 검사 실패: " + ex); if (Apps == null) Apps = new List<InstalledApp>(); }
                 ScanningApps = false; Notify();
-                try { Startups = StartupScanner.Scan(true, true, Apps); } catch (Exception ex) { Log.Write("켜질 때 검사 실패: " + ex); Startups = new List<StartupItem>(); }
+                try { Startups = StartupScanner.Scan(true, true, Apps); } catch (Exception ex) { Log.Write("시작프로그램 검사 실패: " + ex); if (Startups == null) Startups = new List<StartupItem>(); }
                 ScanningStartup = false; Notify();
                 RescanJunk();
                 RescanRunning();
@@ -108,43 +110,43 @@ namespace FeatherClean.Ui
 
         public void RescanApps()
         {
-            if (Demo) return;
+            if (Demo || ScanningApps) return;
             ScanningApps = true; Notify();
             Run("프로그램", () =>
             {
-                Apps = AppScanner.Scan();
-                ScanningApps = false;
-                if (Startups != null) foreach (var s in Startups) StartupScanner.Classify(s, Apps);
-            });
+                var apps = AppScanner.Scan();
+                Apps = apps;
+                var st = Startups;
+                if (st != null) foreach (var s in st) StartupScanner.Classify(s, apps);
+            }, () => ScanningApps = false);
         }
 
         public void RescanStartup()
         {
-            if (Demo) return;
+            if (Demo || ScanningStartup) return;
             ScanningStartup = true; Notify();
-            Run("켜질 때", () => { Startups = StartupScanner.Scan(true, true, Apps); ScanningStartup = false; });
+            Run("시작프로그램", () => { Startups = StartupScanner.Scan(true, true, Apps); }, () => ScanningStartup = false);
         }
 
         public void RescanRunning()
         {
-            if (Demo) return;
+            if (Demo || ScanningRunning) return;
             ScanningRunning = true; Notify();
-            Run("떠 있는 프로그램", () => { Running = RunningScanner.Scan(Apps, Startups, 700); ScanningRunning = false; });
+            Run("떠 있는 프로그램", () => { Running = RunningScanner.Scan(Apps, Startups, 700); }, () => ScanningRunning = false);
         }
 
         public void RescanJunk()
         {
-            if (Demo) return;
+            if (Demo || ScanningJunk) return;
             ScanningJunk = true; Notify();
             Run("청소", () =>
             {
                 var list = JunkCatalog.Build(Apps);
                 Parallel.ForEach(list, new ParallelOptions { MaxDegreeOfParallelism = 4 }, j => JunkCatalog.Measure(j));
-                foreach (var j in list) if (j.Blocked || !j.HasAnything) j.Checked = false;
+                foreach (var j in list) j.Checked = j.DefaultOn && j.HasAnything && !j.Blocked;
                 Junk = list;
-                ScanningJunk = false;
                 try { Info = SysInfo.Read(); } catch { }
-            });
+            }, () => ScanningJunk = false);
         }
 
         public void ScanSpace(string root)
@@ -158,8 +160,7 @@ namespace FeatherClean.Ui
             {
                 var r = SpaceScanner.Scan(root, 100, (p, n) => { SpaceProgress = "파일 " + Fmt.Count((int)Math.Min(int.MaxValue, n)) + "개 · " + p; NotifyProgress(); }, cts.Token);
                 if (!cts.IsCancellationRequested) Space = r;
-                ScanningSpace = false;
-            });
+            }, () => { if (SpaceCts == cts) ScanningSpace = false; });
         }
 
         public void ScanDups(DupFinder.Options o)
@@ -173,8 +174,7 @@ namespace FeatherClean.Ui
             {
                 var r = DupFinder.Find(o, p => { DupProgress = p; NotifyProgress(); }, cts.Token);
                 if (!cts.IsCancellationRequested) Dups = r;
-                ScanningDups = false;
-            });
+            }, () => { if (DupCts == cts) ScanningDups = false; });
         }
 
         public List<Finding> Findings()

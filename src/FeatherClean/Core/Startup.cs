@@ -256,6 +256,7 @@ namespace FeatherClean.Core
         {
             ServiceController[] all;
             try { all = ServiceController.GetServices(); } catch { return; }
+            var off = Settings.ServicesTurnedOff;
             using (var root = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services"))
             {
                 foreach (var sc in all)
@@ -267,7 +268,9 @@ namespace FeatherClean.Core
                             if (k == null) continue;
                             var start = k.GetValue("Start");
                             int st = start is int ? (int)start : 3;
-                            if (st != 2) continue; // 자동만
+                            // 자동만 — 깃털클리너가 '수동'으로 바꿔 둔 것은 '꺼 둔 것'으로 함께 보여 줌
+                            bool turnedOff = st == 3 && off.Contains(sc.ServiceName);
+                            if (st != 2 && !turnedOff) continue;
                             var img = Convert.ToString(k.GetValue("ImagePath") ?? "");
                             var exe = CmdLine.ExeOf(img);
                             if (exe.StartsWith("\\SystemRoot", StringComparison.OrdinalIgnoreCase)) exe = Path.Combine(AppPaths.Windows, exe.Substring(12));
@@ -284,8 +287,8 @@ namespace FeatherClean.Core
                                 Publisher = FileMeta.Company(exe),
                                 Location = "서비스 " + sc.ServiceName,
                                 Machine = true,
-                                Enabled = true,
-                                ServiceStart = st,
+                                Enabled = !turnedOff,
+                                ServiceStart = turnedOff ? 2 : st,
                                 DelayedStart = delayed is int && (int)delayed == 1,
                                 Running = sc.Status == ServiceControllerStatus.Running,
                                 Missing = !string.IsNullOrEmpty(exe) && Path.IsPathRooted(exe) && !File.Exists(exe),
@@ -358,6 +361,7 @@ namespace FeatherClean.Core
                     case StartupKind.Service:
                         var e2 = Native.SetServiceStart(it.ValueName, enabled ? (uint)(it.ServiceStart == 0 ? 2 : it.ServiceStart) : Native.SERVICE_DEMAND_START);
                         if (e2 != null) return e2;
+                        Settings.MarkServiceOff(it.ValueName, !enabled);
                         break;
                 }
                 it.Enabled = enabled;

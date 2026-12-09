@@ -6,4 +6,4 @@ R=${1:-/home/claude/netrefs}
 cd "$(dirname "$0")/.."
 REFS=""
 for n in mscorlib System System.Core System.Xml System.Xaml WindowsBase PresentationCore PresentationFramework System.Management System.ServiceProcess Microsoft.CSharp System.Runtime.Serialization; do REFS="$REFS -r:$R/$n.dll"; done
-mcs -nostdlib -noconfig -langversion:7 -target:winexe -lib:$R/Facades -r:$R/Facades/System.Runtime.dll $REFS -nowarn:1591,0414,0169,0649 -out:/tmp/FeatherClean_check.exe $(find src/FeatherClean -name '*.cs') 2>&1 | grep -E "error|warning CS0(108|114|162|168|219|252|253|659|665)" | sed 's#^src/FeatherClean/##' | head -${2:-60}
+mcs -nostdlib -noconfig -langversion:7 -define:MCS_CHECK -target:winexe -lib:$R/Facades -r:$R/Facades/System.Runtime.dll $REFS -nowarn:1591,0414,0169,0649 -out:/tmp/FeatherClean_check.exe $(find src/FeatherClean -name '*.cs') 2>&1 | grep -E "error|warning CS0(108|114|162|168|219|252|253|659|665)" | sed 's#^src/FeatherClean/##' | head -${2:-60}

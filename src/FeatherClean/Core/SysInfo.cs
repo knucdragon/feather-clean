@@ -204,9 +204,9 @@ namespace FeatherClean.Core
             if (startups != null)
             {
                 int on = startups.Count(x => x.Enabled && x.Kind != StartupKind.Service && x.Kind != StartupKind.Task);
-                int rec = startups.Count(x => x.Enabled && (x.Priority == 2 || x.Priority == 1));
-                if (rec > 0) f.Add(new Finding { Level = on >= 10 ? Level.Warn : Level.Info, Title = "PC를 켤 때 같이 뜨는 프로그램이 " + on + "개예요", Detail = "그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요. 언제든 다시 켤 수 있어요", Action = "startup", ActionText = "시작프로그램 보기" });
-                else f.Add(new Finding { Level = Level.Good, Title = "켜질 때 뜨는 프로그램이 잘 정리돼 있어요", Detail = "지금 켜져 있는 것은 " + on + "개예요" });
+                int rec = startups.Count(x => x.Enabled && x.Priority == 2);
+                if (rec > 0 && on >= 8) f.Add(new Finding { Level = Level.Warn, Title = "PC를 켤 때 같이 뜨는 프로그램이 많아요", Detail = "지금 " + on + "개가 같이 떠요. 그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요", Action = "startup", ActionText = "시작프로그램 보기" });
+                else if (rec == 0) f.Add(new Finding { Level = Level.Good, Title = "시작프로그램이 잘 정리돼 있어요", Detail = "PC를 켤 때 같이 뜨는 것은 " + on + "개예요" });
             }
             if (s.Uptime.TotalDays >= 7)
                 f.Add(new Finding { Level = Level.Info, Title = "PC를 오래 켜 두었어요", Detail = "마지막으로 다시 시작한 지 " + Fmt.Duration(s.Uptime) + " 지났어요. 다시 시작하면 메모리와 임시 파일이 정리돼요" });
@@ -216,14 +216,6 @@ namespace FeatherClean.Core
                 f.Add(new Finding { Level = Level.Warn, Title = "전원 모드가 '절전'으로 되어 있어요", Detail = "절전 모드는 CPU 속도를 낮춰요. 전원을 꽂아 쓸 때는 '균형 조정'이 좋아요", Action = "power", ActionText = "전원 설정 열기" });
             if (sd != null && sd.Ssd == false)
                 f.Add(new Finding { Level = Level.Info, Title = "윈도가 하드디스크(HDD)에 깔려 있어요", Detail = "SSD로 바꾸면 체감 속도가 가장 크게 좋아져요" });
-            if (junk > 512L * 1024 * 1024)
-                f.Add(new Finding { Level = junk > 5L * 1024 * 1024 * 1024 ? Level.Warn : Level.Info, Title = "정리하면 " + Fmt.Size(junk) + "를 비울 수 있어요", Detail = "임시 파일, 브라우저·앱이 쌓아 둔 캐시, 설치하고 남은 파일이에요", Action = "clean", ActionText = "청소 보기" });
-            if (apps != null)
-            {
-                int del = apps.Count(a => a.Priority == 1 || a.Priority == 2);
-                int sec = apps.Count(a => a.IsSecurityModule);
-                if (del > 0) f.Add(new Finding { Level = Level.Info, Title = "지워도 되는 프로그램이 " + del + "개 있어요", Detail = sec > 0 ? "은행·공공 사이트용 보안 프로그램 " + sec + "개가 들어 있어요. 늘 떠 있으면서 PC 속도에 영향을 줘요" : "광고를 띄우거나 늘 떠 있는 프로그램이에요", Action = "apps", ActionText = "프로그램 보기" });
-            }
             foreach (var x in f) if (!string.IsNullOrEmpty(x.Detail) && !x.Detail.EndsWith(".")) x.Detail += ".";
             return f.OrderBy(x => x.Level).ToList();
         }

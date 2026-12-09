@@ -22,7 +22,7 @@ namespace FeatherClean.Pages
         public override string Id { get { return "clean"; } }
         public override string Emoji { get { return "broom"; } }
         public override string Label { get { return "청소"; } }
-        public override string Badge { get { return S.Junk == null || S.JunkAll < 100L * 1024 * 1024 ? null : Fmt.Size(S.JunkAll); } }
+        public override string Badge { get { if (S.Junk == null) return null; long n = S.RecommendedJunk().Sum(j => j.Size); return n < 100L * 1024 * 1024 ? null : Fmt.Size(n); } }
 
         public override FrameworkElement Build()
         {

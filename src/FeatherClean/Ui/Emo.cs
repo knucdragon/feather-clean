@@ -68,6 +68,7 @@ namespace FeatherClean.Ui
     public static class AppIcons
     {
         private static readonly Dictionary<string, ImageSource> Cache = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, List<Grid>> Pending = new Dictionary<string, List<Grid>>(StringComparer.OrdinalIgnoreCase);
 
         public static FrameworkElement For(string iconSpec, double size, string fallbackEmoji)
         {
@@ -77,15 +78,33 @@ namespace FeatherClean.Ui
             holder.Children.Add(fallback);
             if (string.IsNullOrWhiteSpace(iconSpec) || !Env.IsWindows) return holder;
             ImageSource hit;
-            lock (Cache) Cache.TryGetValue(iconSpec, out hit);
-            if (hit != null) { holder.Children.Clear(); holder.Children.Add(MakeImage(hit, size)); return holder; }
+            lock (Cache)
+            {
+                if (Cache.TryGetValue(iconSpec, out hit))
+                {
+                    if (hit != null) { holder.Children.Clear(); holder.Children.Add(MakeImage(hit, size)); }
+                    return holder; // 못 읽은 아이콘은 다시 읽지 않음
+                }
+                List<Grid> wait;
+                if (Pending.TryGetValue(iconSpec, out wait)) { wait.Add(holder); return holder; } // 읽는 중 — 끝나면 함께 채움
+                Pending[iconSpec] = new List<Grid> { holder };
+            }
             var disp = holder.Dispatcher;
             Task.Run(() =>
             {
                 var src = Load(iconSpec);
-                lock (Cache) Cache[iconSpec] = src;
+                List<Grid> holders;
+                lock (Cache)
+                {
+                    Cache[iconSpec] = src;
+                    if (!Pending.TryGetValue(iconSpec, out holders)) holders = new List<Grid>();
+                    Pending.Remove(iconSpec);
+                }
                 if (src == null) return;
-                disp.BeginInvoke(new Action(() => { holder.Children.Clear(); holder.Children.Add(MakeImage(src, size)); }));
+                disp.BeginInvoke(new Action(() =>
+                {
+                    foreach (var h in holders) { h.Children.Clear(); h.Children.Add(MakeImage(src, h.Width)); }
+                }));
             });
             return holder;
         }
