@@ -290,13 +290,13 @@ namespace FeatherClean.Core
         {
             switch (p)
             {
-                case 1: return "바로 삭제";
-                case 2: return "삭제 권장";
-                case 3: return "안 쓰면 삭제";
+                case 1: return "바로 지워도 됨";
+                case 2: return "지우기 권장";
+                case 3: return "안 쓰면 지우기";
                 case 4: return "개발 도구";
                 case 5: return "확인 후 결정";
-                case 9: return "유지";
-                default: return "판단 보류";
+                case 9: return "남겨 두기";
+                default: return "확인 필요";
             }
         }
 
@@ -330,11 +330,11 @@ namespace FeatherClean.Core
         {
             switch (p)
             {
-                case 1: return "잔재 — 삭제";
-                case 2: return "끄기 권장";
-                case 3: return "쓰는지에 따라";
-                case 9: return "유지";
-                default: return "판단 보류";
+                case 1: return "남은 등록";
+                case 2: return "꺼도 됨";
+                case 3: return "쓰면 켜 두기";
+                case 9: return "켜 두기";
+                default: return "확인 필요";
             }
         }
     }

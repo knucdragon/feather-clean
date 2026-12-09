@@ -236,7 +236,8 @@ namespace FeatherClean.Pages
         private void Done(List<Leftovers.Item> left)
         {
             _running = false;
-            Title = "다 지웠어요";
+            bool allOk = _removed.Count == _apps.Count;
+            SetTitle(_removed.Count == 0 ? "지운 프로그램이 없어요" : allOk ? "다 지웠어요" : "지우기를 마쳤어요");
             Buttons.Children.Clear();
             if (left.Count > 0)
             {

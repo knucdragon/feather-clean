@@ -26,7 +26,7 @@ namespace FeatherClean.Pages
 
             // 요약
             var sum = Columns(Star(), Star(), Star());
-            sum.Children.Add(Stat("broom", "지금까지 확보한 공간", Fmt.Size(History.TotalFreed)));
+            sum.Children.Add(Stat("broom", "지금까지 비운 공간", Fmt.Size(History.TotalFreed)));
             sum.Children.Add(At(Stat("rocket", "꺼 둔 시작프로그램", items.Count(x => x.Undo != UndoKind.None && !x.Undone) + "개"), 1));
             sum.Children.Add(At(Stat("trash", "지운 프로그램", items.Count(x => x.Kind == "프로그램 삭제") + "개"), 2));
             sum.Margin = new Thickness(-6, 0, -6, 0);

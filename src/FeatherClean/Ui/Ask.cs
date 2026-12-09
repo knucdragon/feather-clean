@@ -41,6 +41,7 @@ namespace FeatherClean.Ui
             head.Children.Add(im);
             var t = U.TitleText(title, 19);
             t.TextWrapping = TextWrapping.Wrap;
+            _titleText = t;
             Grid.SetColumn(t, 1);
             head.Children.Add(t);
             var close = U.GlyphBtn(Emo.GClose, () => { DialogResult = false; }, "닫기", 30);
@@ -66,6 +67,11 @@ namespace FeatherClean.Ui
             card.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) { try { DragMove(); } catch { } } };
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { DialogResult = false; } };
         }
+
+        private readonly TextBlock _titleText;
+
+        /// <summary>창 위쪽 제목 바꾸기 (진행 → 끝남)</summary>
+        public void SetTitle(string title) { Title = title; if (_titleText != null) _titleText.Text = title; }
 
         public Button AddButton(string text, string style, Action<Dialog> click)
         {

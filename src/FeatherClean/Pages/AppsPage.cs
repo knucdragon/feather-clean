@@ -28,8 +28,8 @@ namespace FeatherClean.Pages
 
         private static readonly string[][] Filters =
         {
-            new[] { "all", "전체" }, new[] { "remove", "지워도 됨", "바로 삭제·삭제 권장" }, new[] { "security", "은행·공공 보안", "은행·공공 사이트가 깔게 한 보안 프로그램" }, new[] { "unused", "안 쓰면 삭제" },
-            new[] { "dev", "개발 도구" }, new[] { "check", "확인 필요", "판단 규칙에 없거나 확인이 필요한 것" }, new[] { "keep", "유지" }, new[] { "orphan", "목록 잔재", "이미 지워졌는데 목록에만 남은 것" },
+            new[] { "all", "전체" }, new[] { "remove", "지워도 됨", "바로 지워도 됨·지우기 권장" }, new[] { "security", "은행·공공 보안", "은행·공공 사이트가 깔게 한 보안 프로그램" }, new[] { "unused", "안 쓰면 지우기" },
+            new[] { "dev", "개발 도구" }, new[] { "check", "확인 필요", "판단 규칙에 없거나 확인이 필요한 것" }, new[] { "keep", "남겨 두기" }, new[] { "orphan", "목록 잔재", "이미 지워졌는데 목록에만 남은 것" },
         };
 
         private bool Match(InstalledApp a, string f)

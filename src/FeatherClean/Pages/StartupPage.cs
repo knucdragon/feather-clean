@@ -42,7 +42,7 @@ namespace FeatherClean.Pages
 
         private static readonly string[][] Filters =
         {
-            new[] { "all", "전체" }, new[] { "recommend", "꺼도 되는 것", "PC를 켤 때 같이 뜰 필요가 없는 것" }, new[] { "leftover", "잔재", "프로그램은 지워졌는데 등록만 남은 것" },
+            new[] { "all", "전체" }, new[] { "recommend", "꺼도 되는 것", "PC를 켤 때 같이 뜰 필요가 없는 것" }, new[] { "leftover", "남은 등록", "프로그램은 지워졌는데 등록만 남은 것" },
             new[] { "apps", "일반 시작프로그램" }, new[] { "task", "예약 작업" }, new[] { "service", "서비스" }, new[] { "off", "꺼 둔 것" },
         };
 
@@ -158,7 +158,7 @@ namespace FeatherClean.Pages
                 !x.Missing && !string.IsNullOrEmpty(x.ExePath) ? U.GlyphBtn(Emo.GFolder, () => Shell.ShowInExplorer(x.ExePath), "위치 열기", 30) : null);
             if (x.Priority == 1 && x.Kind != StartupKind.Service && x.Kind != StartupKind.StoreApp)
             {
-                var del = U.Btn("삭제", () => DeleteLeftover(x), "Pill");
+                var del = U.Btn("지우기", () => DeleteLeftover(x), "Pill");
                 del.FontSize = 12;
                 del.Padding = new Thickness(12, 5, 12, 5);
                 del.Margin = new Thickness(4, 0, 0, 0);
@@ -212,7 +212,7 @@ namespace FeatherClean.Pages
         {
             if (!CanChange(x)) return;
             if (!Ask.Confirm("trash", "남은 등록을 지울까요?", "실행 파일이 없는 등록이라 지워도 PC에 영향을 주지 않아요." + (x.Kind == StartupKind.Folder ? " 바로 가기는 휴지통으로 옮겨요." : ""),
-                new List<string> { x.Name + " — " + x.Location, x.Command }, "삭제")) return;
+                new List<string> { x.Name + " — " + x.Location, x.Command }, "지우기")) return;
             var err = StartupScanner.Delete(x);
             if (err != null) { Ask.Info("지우지 못했어요", err, "warn"); return; }
             History.Add(new HistoryEntry { Kind = "잔재 삭제", Title = x.Name, Detail = x.KindLabel + " 잔재", ToRecycle = x.Kind == StartupKind.Folder });

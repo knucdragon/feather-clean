@@ -146,7 +146,7 @@ namespace FeatherClean.Pages
             add(U.Btn("지금 끄기", () => StopNow(g), "Pill", "stop"));
             var autos = g.AutoStarts.Where(a => a.Enabled).ToList();
             if (autos.Count > 0) add(U.Btn("자동 실행 끄기" + (autos.Count > 1 ? " (" + autos.Count + ")" : ""), () => AutoOff(g, autos), "Pill", "zzz"));
-            if (g.Owner != null) add(U.Btn("프로그램 삭제", () => UninstallDialog.ConfirmAndRun(W, new List<InstalledApp> { g.Owner }), "Pill", "trash"));
+            if (g.Owner != null) add(U.Btn("프로그램 지우기", () => UninstallDialog.ConfirmAndRun(W, new List<InstalledApp> { g.Owner }), "Pill", "trash"));
             add(U.Btn("웹 검색", () => Shell.WebSearch(g.Name + " " + (g.Procs.Count > 0 ? g.Procs[0].Name + ".exe" : "") + " 무엇"), "Ghost", "globe"));
             if (!string.IsNullOrEmpty(exe)) add(U.Btn("위치 열기", () => Shell.ShowInExplorer(exe), "Ghost", "openfolder"));
             v.Children.Add(acts);
