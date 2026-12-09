@@ -9,7 +9,7 @@ using FeatherClean.Core;
 namespace FeatherClean.Ui
 {
     /// <summary>
-    /// 깃털 정리 모양 — 깃털 캘린더 '정돈' 스킨과 같은 색·모양.
+    /// 깃털클리너 모양 — 깃털 캘린더 '정돈' 스킨과 같은 색·모양.
     /// 글꼴: 제목 페이퍼로지, 본문 나눔고딕(작은 글씨가 또렷한 힌팅 글꼴, Ideal 방식) · 그림: 토스페이스(PNG)
     /// </summary>
     public static class Theme

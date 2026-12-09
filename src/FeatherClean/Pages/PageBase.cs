@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -21,6 +22,8 @@ namespace FeatherClean.Pages
         public virtual string Tip { get { return null; } }
         public abstract FrameworkElement Build();
         public virtual void OnProgress() { }
+        /// <summary>F5 — 이 화면을 다시 검사</summary>
+        public virtual void Refresh() { W.Render(); }
 
         /// <summary>다시 그려도 스크롤 위치를 지킴 (체크할 때마다 맨 위로 튀지 않게)</summary>
         public double ScrollY;
@@ -109,6 +112,53 @@ namespace FeatherClean.Pages
             g.Children.Add(ph);
             g.Children.Add(ic);
             return g;
+        }
+
+        /// <summary>머리 오른쪽 도구 묶음 (검색칸·정렬·다시 검사)</summary>
+        protected static FrameworkElement HeadTools(params UIElement[] items)
+        {
+            var p = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var i in items)
+            {
+                if (i == null) continue;
+                var fe = i as FrameworkElement;
+                if (fe != null && p.Children.Count > 0) fe.Margin = new Thickness(8, 0, 0, 0);
+                p.Children.Add(i);
+            }
+            return p;
+        }
+
+        /// <summary>거르기 알약 줄 — 0개인 것은 숨기되 지금 고른 것은 남김</summary>
+        protected static WrapPanel FilterChips(IList<string[]> filters, string current, Func<string, int> count, Action<string> pick)
+        {
+            var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            foreach (var f in filters)
+            {
+                var key = f[0];
+                int n = count(key);
+                if (n == 0 && key != "all" && key != current) continue;
+                var b = U.Btn(f[1] + " " + n, () => pick(key), current == key ? "Soft" : "Ghost");
+                if (current == key) b.FontWeight = FontWeights.Bold;
+                b.Margin = new Thickness(0, 0, 4, 4);
+                if (f.Length > 2) b.ToolTip = f[2];
+                chips.Children.Add(b);
+            }
+            return chips;
+        }
+
+        /// <summary>거르기 줄 — 왼쪽 알약(넘치면 줄바꿈) + 오른쪽 정렬·보기 단추</summary>
+        protected static FrameworkElement FilterRow(WrapPanel chips, UIElement right)
+        {
+            var d = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 4) };
+            if (right != null)
+            {
+                var fe = right as FrameworkElement;
+                if (fe != null) { fe.VerticalAlignment = VerticalAlignment.Top; fe.Margin = new Thickness(12, 0, 0, 0); }
+                DockPanel.SetDock(right, Dock.Right);
+                d.Children.Add(right);
+            }
+            d.Children.Add(chips);
+            return d;
         }
 
         protected static Grid Columns(params GridLength[] widths)

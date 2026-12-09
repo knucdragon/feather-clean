@@ -19,80 +19,65 @@ namespace FeatherClean.Pages
         public StartupPage(MainWindow w) : base(w) { }
         public override string Id { get { return "startup"; } }
         public override string Emoji { get { return "rocket"; } }
-        public override string Label { get { return "켜질 때"; } }
+        public override string Label { get { return "시작프로그램"; } }
+        public override string Tip { get { return "PC를 켤 때 같이 뜨는 프로그램"; } }
         public override string Badge { get { return S.Startups == null || S.StartupRecommended == 0 ? null : S.StartupRecommended.ToString(); } }
 
         private static bool IsApp(StartupItem s) { return s.Kind == StartupKind.Run || s.Kind == StartupKind.Folder || s.Kind == StartupKind.StoreApp; }
 
-        private bool Match(StartupItem s)
+        private static bool Match(StartupItem s, string f)
         {
-            switch (_filter)
+            switch (f)
             {
                 case "apps": return IsApp(s);
-                case "recommend": return s.Enabled && (s.Priority == 1 || s.Priority == 2);
+                case "recommend": return s.Enabled && s.Priority == 2;
                 case "leftover": return s.Priority == 1;
                 case "task": return s.Kind == StartupKind.Task;
                 case "service": return s.Kind == StartupKind.Service;
                 case "off": return !s.Enabled;
-                default: return true;
+                // '전체'에서는 서비스가 너무 많으니 판단 규칙에 걸린 것만 보여 줌 (나머지는 '서비스'에서)
+                default: return s.Kind != StartupKind.Service || s.Priority != 0;
             }
         }
 
+        private static readonly string[][] Filters =
+        {
+            new[] { "all", "전체" }, new[] { "recommend", "꺼도 되는 것", "PC를 켤 때 같이 뜰 필요가 없는 것" }, new[] { "leftover", "잔재", "프로그램은 지워졌는데 등록만 남은 것" },
+            new[] { "apps", "일반 시작프로그램" }, new[] { "task", "예약 작업" }, new[] { "service", "서비스" }, new[] { "off", "꺼 둔 것" },
+        };
+
+        public override void Refresh() { S.RescanStartup(); }
+
         public override FrameworkElement Build()
         {
-            var head = U.PageHead("rocket", "켜질 때", "PC를 켤 때 같이 뜨는 프로그램이에요. 끄면 등록은 그대로 두고 멈춰만 두니까 언제든 다시 켤 수 있어요.",
-                U.GlyphBtn(Emo.GRefresh, () => S.RescanStartup(), "다시 검사"));
+            var tools = HeadTools(SearchBox(_search, "이름·회사 검색", t => { _search = t; FillList(); }, 220),
+                U.GlyphBtn(Emo.GRefresh, () => S.RescanStartup(), "다시 검사 (F5)"));
+            var head = U.PageHead("rocket", "시작프로그램", "PC를 켤 때 같이 뜨는 프로그램이에요. 끄면 등록은 그대로 두고 멈춰만 두니까 언제든 다시 켤 수 있어요.", tools);
             if (S.Startups == null || S.ScanningStartup)
-                return Frame(head, U.Empty("m-search", "켜질 때 뜨는 것을 찾는 중이에요", "시작프로그램, 예약 작업, 서비스를 차례로 확인해요."));
+                return Frame(head, U.Empty("m-search", "시작프로그램을 찾는 중이에요", "일반 시작프로그램, 예약 작업, 서비스를 차례로 확인해요."));
 
             var body = new StackPanel();
             if (!Env.IsAdmin && S.Startups.Any(x => x.NeedsAdmin && x.Enabled && (x.Priority == 1 || x.Priority == 2)))
-                body.Children.Add(U.Banner("key", "모든 사용자용 항목·서비스는 관리자 권한이 있어야 바꿀 수 있어요", Theme.Sub, Theme.Hover,
+                body.Children.Add(U.Banner("key", "모든 사용자용 항목과 서비스는 관리자 권한이 있어야 바꿀 수 있어요.", Theme.Sub, Theme.Hover,
                     U.Btn("관리자 권한으로 열기", () => W.NeedAdmin("모든 사용자용 시작 항목 바꾸기"), "Soft")));
-
-            var bar = Columns(Star(), Auto);
-            var chips = new WrapPanel();
-            var filters = new[]
-            {
-                new[] { "all", "전체" }, new[] { "apps", "시작프로그램" }, new[] { "recommend", "끄기 권장" }, new[] { "leftover", "잔재" },
-                new[] { "task", "예약 작업" }, new[] { "service", "서비스" }, new[] { "off", "꺼 둔 것" },
-            };
-            var saved = _filter;
-            foreach (var f in filters)
-            {
-                var key = f[0];
-                _filter = key;
-                int n = S.Startups.Count(Match);
-                _filter = saved;
-                if (n == 0 && key != "all" && key != saved) continue;
-                var b = U.Btn(f[1] + " " + n, () => { _filter = key; W.Render(); }, saved == key ? "Soft" : "Ghost");
-                b.Margin = new Thickness(0, 0, 4, 6);
-                chips.Children.Add(b);
-            }
-            bar.Children.Add(chips);
-            var right = U.H(SearchBox(_search, "이름·회사 검색", t => { _search = t; FillList(); }, 190),
-                U.M(U.Switch("프로그램별로 묶기", Settings.GroupStartup, v => { Settings.GroupStartup = v; W.Render(); }), 12, 0, 0, 0));
-            right.VerticalAlignment = VerticalAlignment.Top;
-            bar.Children.Add(At(right, 1));
-            body.Children.Add(bar);
+            var group = U.Switch("프로그램별로 묶기", Settings.GroupStartup, v => { Settings.GroupStartup = v; W.Render(); });
+            body.Children.Add(FilterRow(FilterChips(Filters, _filter, k => S.Startups.Count(x => Match(x, k)), k => { _filter = k; W.Render(); }), group));
 
             _list = new StackPanel();
             body.Children.Add(_list);
             FillList();
 
             var todo = S.Startups.Where(x => x.Enabled && x.Priority == 2 && (Env.IsAdmin || !x.NeedsAdmin)).ToList();
-            var left = U.V(U.T("켜짐 " + S.StartupOn + "개 · 끄기 권장 " + todo.Count + "개", 15, FontWeights.Bold),
+            var left = U.V(U.T(todo.Count > 0 ? "꺼도 되는 것 " + todo.Count + "개가 켜져 있어요" : "꺼도 되는 것은 모두 꺼져 있어요", 15, FontWeights.Bold),
                 U.Sub("예약 작업과 서비스는 잘 아는 것만 바꾸는 편이 좋아요.", 12));
-            var go = U.Btn("권장대로 끄기", () => ApplyRecommended(todo), "Primary", "sparkles");
+            var go = U.Btn("꺼도 되는 것 모두 끄기", () => ApplyRecommended(todo), "Primary", "sparkles");
             go.IsEnabled = todo.Count > 0;
             return Frame(head, body, Footer(left, go));
         }
 
         private IEnumerable<StartupItem> Visible()
         {
-            var q = S.Startups.Where(Match);
-            // '전체'에서는 서비스가 너무 많으니 판단 규칙에 걸린 것만 보여 줌
-            if (_filter == "all") q = q.Where(x => x.Kind != StartupKind.Service || x.Priority != 0);
+            var q = S.Startups.Where(x => Match(x, _filter));
             if (!string.IsNullOrWhiteSpace(_search))
             {
                 var s = _search.Trim();
@@ -109,7 +94,7 @@ namespace FeatherClean.Pages
             if (_list == null) return;
             _list.Children.Clear();
             var items = Visible().ToList();
-            if (items.Count == 0) { _list.Children.Add(U.Card(U.Empty("m-sleepy", "맞는 항목이 없어요", "거르기나 검색어를 바꿔 보세요"), 6)); return; }
+            if (items.Count == 0) { _list.Children.Add(U.Card(U.Empty("m-sleepy", "맞는 항목이 없어요", "거르기나 검색어를 바꿔 보세요."), 6)); return; }
             if (Settings.GroupStartup)
             {
                 var groups = items.GroupBy(x => string.IsNullOrEmpty(x.Owner) ? x.Name : x.Owner, StringComparer.OrdinalIgnoreCase)
@@ -117,7 +102,7 @@ namespace FeatherClean.Pages
                 foreach (var g in groups)
                 {
                     var list = g.OrderBy(x => Rank(x.Priority)).ThenBy(x => x.Kind).ToList();
-                    var h = U.H(U.T(g.Key, 13.5, FontWeights.Bold), U.M(U.Sub(list.Count(x => x.Enabled) + "/" + list.Count + " 켜짐", 12), 8, 0, 0, 0));
+                    var h = U.H(U.T(g.Key, 13.5, FontWeights.Bold), U.M(U.Sub(list.Count + "개 중 " + list.Count(x => x.Enabled) + "개 켜짐", 12), 8, 0, 0, 0));
                     h.Margin = new Thickness(4, 16, 0, 6);
                     _list.Children.Add(h);
                     var card = new StackPanel();
@@ -127,9 +112,22 @@ namespace FeatherClean.Pages
             }
             else
             {
+                // 순위별로 나눠 보여 줌 (잔재 → 꺼도 되는 것 → 쓰는지에 따라 → 판단 보류 → 유지)
                 var card = new StackPanel();
-                foreach (var x in items.OrderBy(x => Rank(x.Priority)).ThenBy(x => x.Kind).ThenBy(x => x.Name)) card.Children.Add(Row(x));
-                _list.Children.Add(U.M(U.Card(card, 6), 0, 4, 0, 0));
+                int last = -1;
+                foreach (var x in items.OrderBy(x => Rank(x.Priority)).ThenBy(x => x.Kind).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+                {
+                    if (x.Priority != last)
+                    {
+                        last = x.Priority;
+                        var h = U.T(Kb.StartupPriorityLabel(x.Priority) + " · " + items.Count(y => y.Priority == x.Priority) + "개", 12.5, FontWeights.Bold, Theme.B(Theme.Sub));
+                        h.Margin = new Thickness(14, card.Children.Count == 0 ? 8 : 16, 0, 2);
+                        h.ToolTip = Kb.StartupPriorityHelp(x.Priority);
+                        card.Children.Add(h);
+                    }
+                    card.Children.Add(Row(x));
+                }
+                _list.Children.Add(U.Card(card, 6));
             }
         }
 
@@ -188,24 +186,24 @@ namespace FeatherClean.Pages
             var err = StartupScanner.SetEnabled(x, on);
             if (err != null) { Ask.Info("바꾸지 못했어요", x.Name + ": " + err, "warn"); W.Render(); return; }
             History.Add(on
-                ? new HistoryEntry { Kind = "켜질 때 켜기", Title = x.Name, Detail = x.KindLabel }
-                : new HistoryEntry { Kind = "켜질 때 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key });
+                ? new HistoryEntry { Kind = "시작프로그램 켜기", Title = x.Name, Detail = x.KindLabel }
+                : new HistoryEntry { Kind = "시작프로그램 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key });
             W.Render();
         }
 
         private void ApplyRecommended(List<StartupItem> todo)
         {
             if (todo.Count == 0) return;
-            if (!Ask.Confirm("sparkles", "끄기 권장 " + todo.Count + "개를 끌까요?", "등록은 그대로 두고 꺼 두기만 해요. 언제든 다시 켤 수 있어요.",
+            if (!Ask.Confirm("sparkles", "꺼도 되는 시작프로그램 " + todo.Count + "개를 끌까요?", "등록은 그대로 두고 꺼 두기만 해요. 언제든 다시 켤 수 있어요.",
                 todo.Select(x => x.Name + " — " + x.KindLabel).ToList(), "끄기")) return;
             var errs = new List<string>();
             foreach (var x in todo)
             {
                 var err = StartupScanner.SetEnabled(x, false);
-                if (err == null) History.Add(new HistoryEntry { Kind = "켜질 때 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key });
+                if (err == null) History.Add(new HistoryEntry { Kind = "시작프로그램 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key });
                 else errs.Add(x.Name + ": " + err);
             }
-            S.LastNote = "켜질 때 뜨는 프로그램 " + (todo.Count - errs.Count) + "개를 껐어요. 다음에 PC를 켤 때부터 빨라져요.";
+            S.LastNote = "시작프로그램 " + (todo.Count - errs.Count) + "개를 껐어요. 다음에 PC를 켤 때부터 빨라져요.";
             if (errs.Count > 0) Ask.Info("일부는 끄지 못했어요", string.Join("\n", errs), "warn");
             S.Notify();
         }
@@ -213,7 +211,7 @@ namespace FeatherClean.Pages
         private void DeleteLeftover(StartupItem x)
         {
             if (!CanChange(x)) return;
-            if (!Ask.Confirm("trash", "잔재 등록을 지울까요?", "실행 파일이 없는 등록이라 지워도 PC에 영향을 주지 않아요." + (x.Kind == StartupKind.Folder ? " 바로 가기는 휴지통으로 옮겨요." : ""),
+            if (!Ask.Confirm("trash", "남은 등록을 지울까요?", "실행 파일이 없는 등록이라 지워도 PC에 영향을 주지 않아요." + (x.Kind == StartupKind.Folder ? " 바로 가기는 휴지통으로 옮겨요." : ""),
                 new List<string> { x.Name + " — " + x.Location, x.Command }, "삭제")) return;
             var err = StartupScanner.Delete(x);
             if (err != null) { Ask.Info("지우지 못했어요", err, "warn"); return; }

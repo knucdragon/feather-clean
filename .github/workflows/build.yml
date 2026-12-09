@@ -94,7 +94,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "깃털 정리 ${{ steps.ver.outputs.version }} (${{ github.sha }})"
+          git commit -qm "깃털클리너 ${{ steps.ver.outputs.version }} (${{ github.sha }})"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dist
 
       - name: 릴리스로 올리기 (화면 점검을 통과한 것만)
@@ -104,4 +104,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $v = "${{ steps.ver.outputs.version }}"
-          gh release create "v$v" dist/*.msi --title "깃털 정리 $v" --notes "자동 빌드 · 화면 점검 통과" --prerelease
+          gh release create "v$v" dist/*.msi --title "깃털클리너 $v" --notes "자동 빌드 · 화면 점검 통과" --prerelease

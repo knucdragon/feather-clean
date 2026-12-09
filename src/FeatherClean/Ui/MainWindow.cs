@@ -22,12 +22,17 @@ namespace FeatherClean.Ui
         private Border _sidebar;
         private bool _renderQueued;
 
-        public static readonly string[] Order = { "home", "clean", "apps", "running", "startup", "space", "history" };
+        public static readonly string[] Order = { "home", "clean", "space", "startup", "running", "apps", "history" };
+        // 왼쪽 메뉴 묶음 — 하려는 일 기준 (공간을 비우고 싶다 / 빠르게 하고 싶다 / 프로그램을 정리하고 싶다)
+        private static readonly Dictionary<string, string> Sections = new Dictionary<string, string>
+        {
+            { "clean", "공간 비우기" }, { "startup", "빠르게 하기" }, { "apps", "프로그램" }, { "history", "" },
+        };
 
         public MainWindow(AppState state, string startPage)
         {
             S = state;
-            Title = "깃털 정리";
+            Title = "깃털클리너";
             Width = 1240;
             Height = 820;
             MinWidth = 980;
@@ -52,6 +57,10 @@ namespace FeatherClean.Ui
             S.Changed += QueueRender;
             S.ProgressChanged += () => { if (_current != null) _current.OnProgress(); };
             SourceInitialized += (s, e) => DarkTitleBar();
+            PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.F5 && _current != null) { e.Handled = true; U.Safe(_current.Refresh); }
+            };
             Navigate(Order.Contains(startPage) ? startPage : "home");
         }
 
@@ -98,7 +107,7 @@ namespace FeatherClean.Ui
             logo.Margin = new Thickness(0, 0, 10, 0);
             brand.Children.Add(logo);
             var bt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            bt.Children.Add(U.TitleText("깃털 정리", 20));
+            bt.Children.Add(U.TitleText("깃털클리너", 20));
             bt.Children.Add(U.Sub("가볍고 빠르게, 광고 없이", 11.5));
             brand.Children.Add(bt);
             DockPanel.SetDock(brand, Dock.Top);
@@ -113,7 +122,7 @@ namespace FeatherClean.Ui
             {
                 var adm = new StackPanel();
                 adm.Children.Add(U.H(Emo.Img("key", 16), U.M(U.T("일반 권한으로 실행 중", 12.5, FontWeights.SemiBold), 6, 0, 0, 0)));
-                var d = U.Sub("시스템 임시 파일·서비스·모든 사용자 항목은 관리자 권한이 있어야 정리됨", 11.5, true);
+                var d = U.Sub("윈도 임시 파일, 서비스, 모든 사용자 항목은 관리자 권한이 있어야 정리돼요.", 11.5, true);
                 d.Margin = new Thickness(0, 4, 0, 8);
                 adm.Children.Add(d);
                 var b = U.Btn("관리자 권한으로 다시 열기", RelaunchAdmin, "Soft");
@@ -180,8 +189,8 @@ namespace FeatherClean.Ui
         public bool NeedAdmin(string what)
         {
             if (Env.IsAdmin) return true;
-            var go = Ask.Confirm("key", "관리자 권한이 필요해요", what + "은(는) 관리자 권한이 있어야 해요. 깃털 정리를 관리자 권한으로 다시 열까요?", null, "다시 열기", false,
-                "다시 열면 지금 화면에서 이어서 할 수 있음. '취소'를 누르면 이 작업만 건너뜀");
+            var go = Ask.Confirm("key", "관리자 권한이 필요해요", what + "에는 관리자 권한이 필요해요. 깃털클리너를 관리자 권한으로 다시 열까요?", null, "다시 열기", false,
+                "다시 열면 지금 화면에서 이어서 할 수 있어요. '취소'를 누르면 이 작업만 건너뛰어요.");
             if (go) RelaunchAdmin();
             return false;
         }
@@ -224,6 +233,17 @@ namespace FeatherClean.Ui
             _nav.Children.Clear();
             foreach (var id in Order)
             {
+                string sec;
+                if (Sections.TryGetValue(id, out sec))
+                {
+                    if (sec.Length > 0)
+                    {
+                        var h = U.T(sec, 11.5, FontWeights.Bold, Theme.B(Theme.Faint));
+                        h.Margin = new Thickness(12, 14, 0, 4);
+                        _nav.Children.Add(h);
+                    }
+                    else _nav.Children.Add(new Border { Height = 1, Background = Theme.B(Theme.Line), Margin = new Thickness(10, 12, 10, 10) });
+                }
                 var p = _pages[id];
                 _nav.Children.Add(NavItem(p, _current == p));
             }

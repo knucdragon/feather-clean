@@ -25,7 +25,7 @@ namespace FeatherClean.Pages
         {
             var d = new Dialog("bank", "샌드박스에서 은행·공공 사이트 열기", 600);
             var state = w.S.Demo ? SandboxState.Ready : Sandbox.Check(w.S.Info);
-            d.Body.Children.Add(U.T("샌드박스는 창을 닫으면 안에서 깐 것이 모두 사라지는 1회용 가상 PC예요. 보안 프로그램은 샌드박스 안에만 깔리고 내 PC에는 남지 않음", 13.5, null, null, true));
+            d.Body.Children.Add(U.T("샌드박스는 창을 닫으면 안에서 깐 것이 모두 사라지는 1회용 가상 PC예요. 보안 프로그램은 샌드박스 안에만 깔리고 내 PC에는 남지 않아요.", 13.5, null, null, true));
 
             if (state != SandboxState.Ready)
             {
@@ -38,7 +38,7 @@ namespace FeatherClean.Pages
                 d.Body.Children.Add(ban);
                 if (state == SandboxState.HomeEdition)
                 {
-                    var alt = U.Sub("대신 이렇게 하면 돼요. 필요할 때만 보안 프로그램을 깔고, 다 쓰면 '프로그램' 화면의 '은행·공공 보안' 거르기로 한꺼번에 지우세요.", 12.5, true);
+                    var alt = U.Sub("대신 이렇게 하면 돼요. 필요할 때만 보안 프로그램을 깔고, 다 쓰면 '설치된 프로그램' 화면의 '은행·공공 보안' 거르기로 한꺼번에 지우세요.", 12.5, true);
                     alt.Margin = new Thickness(2, 10, 0, 0);
                     d.Body.Children.Add(alt);
                     d.AddButton("보안 프로그램 보러 가기", "Soft", x => { x.Close(false); AppsPage.Filter = "security"; w.Navigate("apps"); });
@@ -47,7 +47,7 @@ namespace FeatherClean.Pages
                 }
                 if (state == SandboxState.FeatureOff)
                 {
-                    var how = U.Sub("켜는 방법: 'Windows 기능 켜기/끄기' 창에서 'Windows Sandbox'를 체크 → 확인 → PC 다시 시작. 바이오스에서 가상화(VT-x·SVM)가 켜져 있어야 함", 12.5, true);
+                    var how = U.Sub("켜는 방법: 'Windows 기능 켜기/끄기' 창에서 'Windows Sandbox'를 체크하고 확인을 누른 뒤 PC를 다시 시작하세요. 바이오스에서 가상화(VT-x·SVM)가 켜져 있어야 해요.", 12.5, true);
                     how.Margin = new Thickness(2, 10, 0, 0);
                     d.Body.Children.Add(how);
                 }
@@ -59,7 +59,7 @@ namespace FeatherClean.Pages
                 var err = Sandbox.Launch(url, Settings.SandboxCerts);
                 if (err != null) { Ask.Info("샌드박스를 열지 못했어요", err, "warn"); return; }
                 d.Close(true);
-                w.S.LastNote = "샌드박스를 여는 중 — 1분 안팎 걸림. 다 쓰고 창을 닫으면 안에서 깐 보안 프로그램도 함께 사라짐";
+                w.S.LastNote = "샌드박스를 여는 중이에요. 1분쯤 걸려요. 다 쓰고 창을 닫으면 안에서 깐 보안 프로그램도 함께 사라져요.";
                 w.S.Notify();
             };
 
@@ -102,13 +102,13 @@ namespace FeatherClean.Pages
             var certs = Sandbox.HasCerts || w.S.Demo;
             if (certs)
             {
-                var c = U.Check(Settings.SandboxCerts, v => Settings.SandboxCerts = v, "내 공동인증서(NPKI)를 샌드박스로 가져가기 — 읽기 전용이라 원본은 바뀌지 않음");
+                var c = U.Check(Settings.SandboxCerts, v => Settings.SandboxCerts = v, "내 공동인증서(NPKI)를 샌드박스로 가져가기 (읽기 전용이라 원본은 바뀌지 않아요)");
                 c.Margin = new Thickness(0, 14, 0, 0);
                 d.Body.Children.Add(c);
             }
-            var tips = U.Sub("· 처음 열 때 1분 안팎 걸림 · 받은 파일은 창을 닫으면 사라지니 필요한 건 복사해 두기(클립보드·인쇄는 됨)" +
-                (certs ? "" : " · PC에 공동인증서 폴더가 없음 — 안에서 간편인증을 쓰거나 인증서를 가져오기") +
-                " · 일부 보안 프로그램은 가상 PC를 막을 수 있음 — 그때는 PC에 깔고 다 쓴 뒤 '프로그램' 화면에서 지우기", 12, true);
+            var tips = U.Sub("처음 열 때 1분쯤 걸려요. 안에서 받은 파일은 창을 닫으면 사라지니 필요한 것은 복사해 두세요(복사·붙여 넣기와 인쇄는 돼요)." +
+                (certs ? "" : " PC에 공동인증서 폴더가 없어요. 안에서 간편인증을 쓰거나 인증서를 가져오세요.") +
+                " 일부 보안 프로그램은 가상 PC를 막기도 해요. 그럴 때는 PC에 깔아 쓰고, 다 쓴 뒤 '설치된 프로그램' 화면에서 지우세요.", 12, true);
             tips.Margin = new Thickness(0, 12, 0, 0);
             d.Body.Children.Add(tips);
             d.AddButton("닫기", "Pill", x => x.Close(false));
@@ -134,7 +134,7 @@ namespace FeatherClean.Pages
             var keep = sel.Where(a => a.Priority == 9).ToList();
             var warn = sel.Where(a => a.Impact.StartsWith("⚠")).Select(a => a.Name + ": " + a.Impact.TrimStart('⚠', ' ')).ToList();
             var items = sel.Select(a => a.Name + (a.Size > 0 ? " — " + Fmt.Size(a.Size) : "") + (a.Priority == 9 ? "  (유지 권장!)" : "") + (a.IsOrphan ? "  (목록 잔재)" : "")).ToList();
-            var note = "각 프로그램의 제거 프로그램을 차례로 실행함. 끝난 뒤 남은 폴더를 찾아 보여 줌";
+            var note = "프로그램마다 제거 프로그램을 차례로 실행해요. 끝나면 남은 폴더를 찾아 보여 드려요.";
             if (warn.Count > 0) note = "⚠ " + string.Join(" / ", warn) + " · " + note;
             if (keep.Count > 0) note = "⚠ '유지' 프로그램 " + keep.Count + "개가 들어 있음 — 지우면 다른 프로그램이 동작하지 않을 수 있음. " + note;
             if (!Ask.Confirm("trash", sel.Count + "개 프로그램을 지울까요?", null, items, "지우기", true, note)) return false;
@@ -149,7 +149,7 @@ namespace FeatherClean.Pages
             _w = w;
             _apps = apps;
             _quiet = quiet;
-            var intro = U.Sub("제거 창이나 승인 창이 뜨면 안내에 따라 눌러 주세요. 끝날 때까지 이 창을 켜 두면 됨", 12.5, true);
+            var intro = U.Sub("제거 창이나 승인 창이 뜨면 안내에 따라 눌러 주세요. 끝날 때까지 이 창을 켜 두면 돼요.", 12.5, true);
             intro.Margin = new Thickness(0, 0, 0, 10);
             Body.Children.Add(intro);
             var list = new StackPanel();
@@ -201,7 +201,7 @@ namespace FeatherClean.Pages
                     if (Env.IsAdmin && Settings.RestorePointFirst && !_w.S.Demo)
                     {
                         if (_apps.Count > 0) Set(_apps[0], "복원 지점 만드는 중");
-                        var err = RestorePoint.Create("깃털 정리 — 프로그램 삭제 전");
+                        var err = RestorePoint.Create("깃털클리너 — 프로그램 삭제 전");
                         if (err == null) History.Add(new HistoryEntry { Kind = "복원 지점", Title = "프로그램 삭제 전 복원 지점", Detail = string.Join(", ", _apps.Select(a => a.Name).Take(5)) });
                         else Log.Write("복원 지점: " + err);
                     }
@@ -243,7 +243,7 @@ namespace FeatherClean.Pages
                 var h = U.T("남은 폴더 " + left.Count + "개 · " + Fmt.Size(left.Sum(x => x.Size)), 14, FontWeights.Bold);
                 h.Margin = new Thickness(0, 16, 0, 4);
                 Body.Children.Add(h);
-                Body.Children.Add(U.Sub("지운 프로그램과 이름이 정확히 같은 폴더만 찾음 (다른 프로그램이 쓰는 폴더는 뺌) — 휴지통으로 보냄", 12.5, true));
+                Body.Children.Add(U.Sub("지운 프로그램과 이름이 똑같은 폴더만 찾았어요. 다른 프로그램이 쓰는 폴더는 뺐고, 휴지통으로 보내요.", 12.5, true));
                 var list = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
                 foreach (var it in left)
                 {
@@ -279,7 +279,7 @@ namespace FeatherClean.Pages
             }
             else
             {
-                var t = U.Sub(_removed.Count > 0 ? "남은 폴더가 없음 — 깔끔하게 지워졌어요" : "지운 프로그램이 없어요", 12.5);
+                var t = U.Sub(_removed.Count > 0 ? "남은 폴더 없이 깔끔하게 지워졌어요." : "지운 프로그램이 없어요.", 12.5);
                 t.Margin = new Thickness(0, 14, 0, 0);
                 Body.Children.Add(t);
                 AddButton("닫기", "Primary", x => x.Close(true));

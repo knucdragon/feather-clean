@@ -25,6 +25,7 @@ namespace FeatherClean.Pages
         public override string Id { get { return "running"; } }
         public override string Emoji { get { return "memory"; } }
         public override string Label { get { return "떠 있는 프로그램"; } }
+        public override string Tip { get { return "지금 뒤에서 돌고 있는 프로그램"; } }
         public override string Badge
         {
             get
@@ -35,9 +36,11 @@ namespace FeatherClean.Pages
             }
         }
 
-        private bool Match(RunningGroup g)
+        private bool Match(RunningGroup g) { return Match(g, _filter); }
+
+        private static bool Match(RunningGroup g, string f)
         {
-            switch (_filter)
+            switch (f)
             {
                 case "bg": return g.Background;
                 case "remove": return g.Priority == 1 || g.Priority == 2;
@@ -47,48 +50,32 @@ namespace FeatherClean.Pages
             }
         }
 
+        public override void Refresh() { S.RescanRunning(); }
+
+        private static readonly string[][] Filters =
+        {
+            new[] { "all", "전체" }, new[] { "bg", "창 없이 뒤에서 도는 것" }, new[] { "auto", "PC를 켤 때 자동으로 뜨는 것" },
+            new[] { "remove", "지워도 되는 것" }, new[] { "security", "은행·공공 보안" },
+        };
+
         public override FrameworkElement Build()
         {
-            var head = U.PageHead("memory", "지금 떠 있는 프로그램",
-                "켠 적 없는데 뒤에서 도는 것까지 프로그램별로 묶어 보여 드려요. 무엇인지 모르겠으면 설명과 웹 검색으로 확인한 뒤 끄거나 지우면 돼요.",
-                U.GlyphBtn(Emo.GRefresh, () => S.RescanRunning(), "다시 보기"));
+            var keys = new[] { "memory", "cpu", "name" };
+            var sort = U.Segments(new[] { "메모리순", "CPU순", "이름순" }, Array.IndexOf(keys, _sort), i => { _sort = keys[i]; W.Render(); });
+            var tools = HeadTools(SearchBox(_search, "이름 검색", t => { _search = t; FillList(); }, 200),
+                U.GlyphBtn(Emo.GRefresh, () => S.RescanRunning(), "다시 보기 (F5)"));
+            var head = U.PageHead("memory", "떠 있는 프로그램",
+                "켠 적 없는데 뒤에서 도는 것까지 프로그램별로 묶어 보여 드려요. 무엇인지 모르겠으면 설명과 웹 검색으로 확인한 뒤 끄거나 지우면 돼요.", tools);
             if (S.Running == null || S.ScanningRunning)
                 return Frame(head, U.Empty("m-search", "떠 있는 프로그램을 살펴보는 중이에요", "메모리와 CPU를 얼마나 쓰는지, 어떻게 켜졌는지 확인하고 있어요."));
 
             var body = new StackPanel();
             long mem = S.Running.Sum(g => g.Memory);
-            var sum = U.Sub("윈도 기본 프로세스를 뺀 " + S.Running.Count + "개 프로그램 · 메모리 " + Fmt.Size(mem) +
-                (S.Info != null && S.Info.RamTotal > 0 ? " (전체 " + Fmt.Size(S.Info.RamTotal) + "의 " + Fmt.Percent((double)mem / S.Info.RamTotal) + ")" : ""), 13);
+            var sum = U.Sub("윈도 기본 프로세스를 빼고 " + S.Running.Count + "개 프로그램이 떠 있어요. 모두 메모리 " + Fmt.Size(mem) +
+                (S.Info != null && S.Info.RamTotal > 0 ? "(전체의 " + Fmt.Percent((double)mem / S.Info.RamTotal) + ")" : "") + "를 써요.", 13);
             sum.Margin = new Thickness(2, 0, 0, 10);
             body.Children.Add(sum);
-
-            var bar = Columns(Star(), Auto);
-            var chips = new WrapPanel();
-            var filters = new[]
-            {
-                new[] { "all", "전체", S.Running.Count.ToString() },
-                new[] { "bg", "창 없이 뒤에서 도는 것", S.Running.Count(g => g.Background).ToString() },
-                new[] { "auto", "켜질 때 자동 실행", S.Running.Count(g => g.AutoStarts.Any(a => a.Enabled)).ToString() },
-                new[] { "remove", "지워도 되는 것", S.Running.Count(g => g.Priority == 1 || g.Priority == 2).ToString() },
-                new[] { "security", "은행·공공 보안", S.Running.Count(g => g.Tag == Kb.SecurityTag).ToString() },
-            };
-            foreach (var f in filters)
-            {
-                var key = f[0];
-                if (f[2] == "0" && key != "all" && key != _filter) continue;
-                var b = U.Btn(f[1] + " " + f[2], () => { _filter = key; W.Render(); }, _filter == key ? "Soft" : "Ghost");
-                b.Margin = new Thickness(0, 0, 4, 6);
-                chips.Children.Add(b);
-            }
-            bar.Children.Add(chips);
-            var right = U.H(SearchBox(_search, "이름 검색", t => { _search = t; FillList(); }, 180));
-            var keys = new[] { "memory", "cpu", "name" };
-            var sort = U.Segments(new[] { "메모리", "CPU", "이름" }, Array.IndexOf(keys, _sort), i => { _sort = keys[i]; W.Render(); });
-            sort.Margin = new Thickness(8, 0, 0, 0);
-            right.Children.Add(sort);
-            right.VerticalAlignment = VerticalAlignment.Top;
-            bar.Children.Add(At(right, 1));
-            body.Children.Add(bar);
+            body.Children.Add(FilterRow(FilterChips(Filters, _filter, k => S.Running.Count(g => Match(g, k)), k => { _filter = k; W.Render(); }), sort));
 
             _list = new StackPanel();
             body.Children.Add(_list);
@@ -96,7 +83,7 @@ namespace FeatherClean.Pages
 
             var note = U.Sub("'지금 끄기'는 이번에만 꺼요. PC를 다시 켜도 뜨지 않게 하려면 '자동 실행 끄기'를 눌러 주세요.", 12.5);
             note.VerticalAlignment = VerticalAlignment.Center;
-            return Frame(head, body, Footer(note, U.Btn("켜질 때 화면", () => W.Navigate("startup"), "Pill", "rocket")));
+            return Frame(head, body, Footer(note, U.Btn("시작프로그램 화면으로", () => W.Navigate("startup"), "Pill", "rocket")));
         }
 
         private IEnumerable<RunningGroup> Visible()
@@ -118,7 +105,7 @@ namespace FeatherClean.Pages
             if (_list == null) return;
             _list.Children.Clear();
             var items = Visible().ToList();
-            if (items.Count == 0) { _list.Children.Add(U.Card(U.Empty("m-sleepy", "맞는 프로그램이 없어요", "거르기나 검색어를 바꿔 보세요"), 6)); return; }
+            if (items.Count == 0) { _list.Children.Add(U.Card(U.Empty("m-sleepy", "맞는 프로그램이 없어요", "거르기나 검색어를 바꿔 보세요."), 6)); return; }
             long max = Math.Max(1, items.Max(g => g.Memory));
             foreach (var g in items) _list.Children.Add(Card(g, max));
         }
@@ -133,7 +120,7 @@ namespace FeatherClean.Pages
                 g.Priority != 0 ? U.M(U.PriorityChip(g.Priority), 8, 0, 0, 0) : null,
                 g.Tag == Kb.SecurityTag ? U.M(U.SecurityChip(), 6, 0, 0, 0) : null,
                 U.M(U.Chip(g.HowStarted, Theme.Sub, Theme.Hover, null, 11), 6, 0, 0, 0));
-            var meta = string.Join(" · ", new[] { g.Publisher, g.Procs.Count > 1 ? "프로세스 " + g.Procs.Count + "개" : g.Procs[0].Name + ".exe", g.Background ? "창 없음" : "창 있음" }.Where(x => !string.IsNullOrEmpty(x)));
+            var meta = string.Join(" · ", new[] { g.Publisher, g.Procs.Count > 1 ? "프로세스 " + g.Procs.Count + "개" : g.Procs[0].Name + ".exe", g.Background ? "창 없이 뒤에서 돌아요" : "창이 열려 있어요" }.Where(x => !string.IsNullOrEmpty(x)));
             var info = U.V(title, U.M(U.Sub(meta, 12), 0, 3, 0, 0));
             info.Children.Add(U.Explain(g.Role, g.Impact));
             top.Children.Add(At(info, 1));
@@ -183,7 +170,7 @@ namespace FeatherClean.Pages
                     p.Children.Add(r);
                 }
                 foreach (var a in g.AutoStarts)
-                    p.Children.Add(U.M(U.Sub("자동 실행 등록: " + a.KindLabel + " · " + a.Name + (a.Enabled ? "" : " (꺼짐)") + " · " + a.Location, 12, true), 0, 6, 0, 0));
+                    p.Children.Add(U.M(U.Sub("PC를 켤 때 실행하는 등록: " + a.KindLabel + " · " + a.Name + (a.Enabled ? "" : " (꺼 둠)") + " · " + a.Location, 12, true), 0, 6, 0, 0));
                 v.Children.Add(p);
             }
             var card = U.Card(v, 16);
@@ -219,12 +206,12 @@ namespace FeatherClean.Pages
                 autos = mine;
             }
             var items = autos.Select(a => a.KindLabel + " · " + a.Name).ToList();
-            if (!Ask.Confirm("zzz", "다음부터 자동으로 켜지지 않게 할까요?", "등록은 지우지 않고 꺼 두기만 해요. '켜질 때' 화면이나 '기록'에서 언제든 다시 켤 수 있어요.", items, "자동 실행 끄기")) return;
+            if (!Ask.Confirm("zzz", "다음부터 자동으로 켜지지 않게 할까요?", "등록은 지우지 않고 꺼 두기만 해요. '시작프로그램' 화면이나 '기록'에서 언제든 다시 켤 수 있어요.", items, "자동 실행 끄기")) return;
             var errs = new List<string>();
             foreach (var a in autos)
             {
                 var err = StartupScanner.SetEnabled(a, false);
-                if (err == null) History.Add(new HistoryEntry { Kind = "켜질 때 끄기", Title = a.Name, Detail = a.KindLabel, Undo = UndoKind.StartupOn, UndoData = a.Key });
+                if (err == null) History.Add(new HistoryEntry { Kind = "시작프로그램 끄기", Title = a.Name, Detail = a.KindLabel, Undo = UndoKind.StartupOn, UndoData = a.Key });
                 else errs.Add(a.Name + ": " + err);
             }
             if (errs.Count > 0) Ask.Info("일부는 끄지 못했어요", string.Join("\n", errs), "warn");

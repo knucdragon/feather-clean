@@ -73,15 +73,15 @@ namespace FeatherClean.Core
             Func<string, bool> installed = n => apps != null && apps.Any(a => a.Name.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0);
 
             // ── 윈도 ──
-            list.Add(new JunkItem { Id = "temp-user", Group = "윈도", Emoji = "hourglass", Name = "임시 파일", Desc = "프로그램이 쓰고 남긴 임시 파일 (하루 지난 것만)", Impact = "영향 없음 — 쓰는 중인 파일은 건너뜀", Mode = JunkMode.Contents, Paths = new[] { Path.GetTempPath() }, OlderThan = TimeSpan.FromDays(1) });
-            list.Add(new JunkItem { Id = "temp-win", Group = "윈도", Emoji = "hourglass", Name = "윈도 임시 파일", Desc = "C:\\Windows\\Temp (하루 지난 것만)", Impact = "영향 없음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(win, "Temp") }, OlderThan = TimeSpan.FromDays(1), NeedsAdmin = true });
-            list.Add(new JunkItem { Id = "recycle", Group = "윈도", Emoji = "trash", Name = "휴지통", Desc = "지운 파일 보관함", Impact = "⚠ 비우면 되살릴 수 없음", Mode = JunkMode.RecycleBin, DefaultOn = false, Safe = false });
-            list.Add(new JunkItem { Id = "wer-user", Group = "윈도", Emoji = "warn", Name = "오류 보고서·충돌 덤프", Desc = "프로그램이 비정상 종료될 때 남긴 진단 파일", Impact = "영향 없음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, "CrashDumps"), Path.Combine(local, @"Microsoft\Windows\WER") } });
-            list.Add(new JunkItem { Id = "wer-sys", Group = "윈도", Emoji = "warn", Name = "윈도 오류 보고서 (전체)", Desc = "시스템 오류 진단 파일", Impact = "영향 없음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(pd, @"Microsoft\Windows\WER") }, NeedsAdmin = true });
-            list.Add(new JunkItem { Id = "memdump", Group = "윈도", Emoji = "memory", Name = "메모리 덤프", Desc = "블루스크린 때 남은 메모리 기록", Impact = "원인 분석이 끝났으면 영향 없음", Mode = JunkMode.Files, Paths = new[] { win, Path.Combine(win, "Minidump") }, Pattern = "*.dmp", NeedsAdmin = true });
-            list.Add(new JunkItem { Id = "thumb", Group = "윈도", Emoji = "pages", Name = "썸네일 캐시", Desc = "탐색기 미리 보기 그림 캐시", Impact = "폴더를 처음 열 때 미리 보기가 다시 만들어짐", Mode = JunkMode.Files, Paths = new[] { Path.Combine(local, @"Microsoft\Windows\Explorer") }, Pattern = "thumbcache_*.db", DefaultOn = false });
-            list.Add(new JunkItem { Id = "wu", Group = "윈도", Emoji = "inbox", Name = "윈도 업데이트 받은 파일", Desc = "설치가 끝난 업데이트 설치 파일", Impact = "영향 없음 — 필요하면 다시 받음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(win, @"SoftwareDistribution\Download") }, OlderThan = TimeSpan.FromDays(3), NeedsAdmin = true });
-            list.Add(new JunkItem { Id = "do", Group = "윈도", Emoji = "globe", Name = "전달 최적화 파일", Desc = "다른 PC와 업데이트를 나누려고 보관한 파일", Impact = "영향 없음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(win, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache") }, NeedsAdmin = true });
+            list.Add(new JunkItem { Id = "temp-user", Group = "윈도", Emoji = "hourglass", Name = "임시 파일", Desc = "프로그램이 쓰고 남긴 임시 파일이에요. 하루 넘은 것만 지워요.", Impact = "지워도 PC에 영향을 주지 않아요. 쓰는 중인 파일은 알아서 건너뛰어요.", Mode = JunkMode.Contents, Paths = new[] { Path.GetTempPath() }, OlderThan = TimeSpan.FromDays(1) });
+            list.Add(new JunkItem { Id = "temp-win", Group = "윈도", Emoji = "hourglass", Name = "윈도 임시 파일", Desc = "윈도가 쓰고 남긴 임시 파일(C:\\Windows\\Temp)이에요. 하루 넘은 것만 지워요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(win, "Temp") }, OlderThan = TimeSpan.FromDays(1), NeedsAdmin = true });
+            list.Add(new JunkItem { Id = "recycle", Group = "윈도", Emoji = "trash", Name = "휴지통", Desc = "지운 파일을 잠시 보관하는 곳이에요.", Impact = "⚠ 비우면 안에 있던 파일을 되살릴 수 없어요. 먼저 열어서 확인해 보세요.", Mode = JunkMode.RecycleBin, DefaultOn = false, Safe = false });
+            list.Add(new JunkItem { Id = "wer-user", Group = "윈도", Emoji = "warn", Name = "오류 보고서·충돌 덤프", Desc = "프로그램이 갑자기 꺼질 때 남긴 진단 파일이에요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, "CrashDumps"), Path.Combine(local, @"Microsoft\Windows\WER") } });
+            list.Add(new JunkItem { Id = "wer-sys", Group = "윈도", Emoji = "warn", Name = "윈도 오류 보고서 (전체)", Desc = "윈도 오류를 진단하려고 남긴 파일이에요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(pd, @"Microsoft\Windows\WER") }, NeedsAdmin = true });
+            list.Add(new JunkItem { Id = "memdump", Group = "윈도", Emoji = "memory", Name = "메모리 덤프", Desc = "블루스크린이 떴을 때 남은 메모리 기록이에요.", Impact = "원인을 따로 살펴볼 게 아니라면 지워도 괜찮아요.", Mode = JunkMode.Files, Paths = new[] { win, Path.Combine(win, "Minidump") }, Pattern = "*.dmp", NeedsAdmin = true });
+            list.Add(new JunkItem { Id = "thumb", Group = "윈도", Emoji = "pages", Name = "썸네일 캐시", Desc = "탐색기가 사진 미리 보기를 빨리 띄우려고 모아 둔 그림이에요.", Impact = "지우면 폴더를 처음 열 때 미리 보기를 다시 만드느라 잠깐 느려져요.", Mode = JunkMode.Files, Paths = new[] { Path.Combine(local, @"Microsoft\Windows\Explorer") }, Pattern = "thumbcache_*.db", DefaultOn = false });
+            list.Add(new JunkItem { Id = "wu", Group = "윈도", Emoji = "inbox", Name = "윈도 업데이트 받은 파일", Desc = "설치를 마친 윈도 업데이트 파일이에요.", Impact = "지워도 PC에 영향을 주지 않아요. 필요하면 윈도가 다시 받아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(win, @"SoftwareDistribution\Download") }, OlderThan = TimeSpan.FromDays(3), NeedsAdmin = true });
+            list.Add(new JunkItem { Id = "do", Group = "윈도", Emoji = "globe", Name = "전달 최적화 파일", Desc = "다른 PC와 업데이트를 나누려고 보관해 둔 파일이에요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(win, @"ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache") }, NeedsAdmin = true });
 
             // ── 브라우저 (캐시만 — 쿠키·로그인·방문 기록은 건드리지 않음) ──
             AddChromium(list, "chrome", "크롬", Path.Combine(local, @"Google\Chrome\User Data"));
@@ -92,38 +92,38 @@ namespace FeatherClean.Core
             if (Directory.Exists(ffProfiles))
             {
                 var dirs = SafeDirs(ffProfiles).Select(d => Path.Combine(d, "cache2")).ToArray();
-                list.Add(new JunkItem { Id = "firefox", Group = "브라우저", Emoji = "globe", Name = "파이어폭스 캐시", Desc = "웹 페이지 임시 저장본", Impact = "로그인·방문 기록은 그대로 — 처음 여는 페이지만 조금 느림", Mode = JunkMode.Contents, Paths = dirs });
+                list.Add(new JunkItem { Id = "firefox", Group = "브라우저", Emoji = "globe", Name = "파이어폭스 캐시", Desc = "웹 페이지를 빨리 열려고 저장해 둔 파일이에요.", Impact = "로그인과 방문 기록은 그대로예요. 처음 여는 페이지만 조금 느려져요.", Mode = JunkMode.Contents, Paths = dirs });
             }
 
             // ── 앱·그래픽 캐시 ──
-            list.Add(new JunkItem { Id = "gpu", Group = "앱과 그래픽", Emoji = "desktop", Name = "그래픽 셰이더 캐시", Desc = "엔비디아·AMD·인텔·DirectX 캐시", Impact = "게임 첫 실행 때 잠깐 다시 만들어짐", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"NVIDIA\DXCache"), Path.Combine(local, @"NVIDIA\GLCache"), Path.Combine(local, @"AMD\DxCache"), Path.Combine(local, @"AMD\DxcCache"), Path.Combine(local, @"AMD\GLCache"), Path.Combine(local, @"AMD\VkCache"), Path.Combine(local, "D3DSCache"), Path.Combine(local, @"Intel\ShaderCache") }, DefaultOn = false });
-            list.Add(new JunkItem { Id = "discord", Group = "앱과 그래픽", Emoji = "speech", Name = "디스코드 캐시", Desc = "이미지·영상 임시 저장본", Impact = "영향 없음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(roam, @"discord\Cache"), Path.Combine(roam, @"discord\Code Cache"), Path.Combine(roam, @"discord\GPUCache") } });
-            list.Add(new JunkItem { Id = "teams", Group = "앱과 그래픽", Emoji = "people", Name = "팀즈 캐시", Desc = "예전 팀즈 임시 저장본", Impact = "영향 없음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(roam, @"Microsoft\Teams\Cache"), Path.Combine(roam, @"Microsoft\Teams\Code Cache"), Path.Combine(roam, @"Microsoft\Teams\GPUCache") } });
-            list.Add(new JunkItem { Id = "steamweb", Group = "앱과 그래픽", Emoji = "game", Name = "스팀 웹 캐시", Desc = "스팀 상점 화면 임시 저장본", Impact = "영향 없음", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"Steam\htmlcache") } });
-            list.Add(new JunkItem { Id = "kakao-temp", Group = "앱과 그래픽", Emoji = "speech", Name = "카카오톡 임시 파일", Desc = "미리 보기용 임시 이미지", Impact = "받은 파일·대화는 그대로", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"Kakao\KakaoTalk\Temp") } });
+            list.Add(new JunkItem { Id = "gpu", Group = "앱과 그래픽", Emoji = "desktop", Name = "그래픽 셰이더 캐시", Desc = "게임과 그래픽 프로그램이 화면을 빨리 그리려고 저장해 둔 파일이에요.", Impact = "지우면 게임을 처음 켤 때 잠깐 다시 만들어요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"NVIDIA\DXCache"), Path.Combine(local, @"NVIDIA\GLCache"), Path.Combine(local, @"AMD\DxCache"), Path.Combine(local, @"AMD\DxcCache"), Path.Combine(local, @"AMD\GLCache"), Path.Combine(local, @"AMD\VkCache"), Path.Combine(local, "D3DSCache"), Path.Combine(local, @"Intel\ShaderCache") }, DefaultOn = false });
+            list.Add(new JunkItem { Id = "discord", Group = "앱과 그래픽", Emoji = "speech", Name = "디스코드 캐시", Desc = "디스코드가 이미지와 영상을 빨리 띄우려고 저장해 둔 파일이에요.", Impact = "지워도 대화와 설정은 그대로예요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(roam, @"discord\Cache"), Path.Combine(roam, @"discord\Code Cache"), Path.Combine(roam, @"discord\GPUCache") } });
+            list.Add(new JunkItem { Id = "teams", Group = "앱과 그래픽", Emoji = "people", Name = "팀즈 캐시", Desc = "예전 팀즈가 저장해 둔 임시 파일이에요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(roam, @"Microsoft\Teams\Cache"), Path.Combine(roam, @"Microsoft\Teams\Code Cache"), Path.Combine(roam, @"Microsoft\Teams\GPUCache") } });
+            list.Add(new JunkItem { Id = "steamweb", Group = "앱과 그래픽", Emoji = "game", Name = "스팀 웹 캐시", Desc = "스팀 상점 화면을 빨리 띄우려고 저장해 둔 파일이에요.", Impact = "지워도 게임에는 영향을 주지 않아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"Steam\htmlcache") } });
+            list.Add(new JunkItem { Id = "kakao-temp", Group = "앱과 그래픽", Emoji = "speech", Name = "카카오톡 임시 파일", Desc = "카카오톡이 사진 미리 보기용으로 저장해 둔 임시 파일이에요.", Impact = "받은 파일과 대화 내용은 그대로예요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"Kakao\KakaoTalk\Temp") } });
 
             // ── 개발 도구 ──
-            list.Add(new JunkItem { Id = "dev", Group = "개발 도구", Emoji = "toolbox", Name = "개발 도구 캐시", Desc = "npm·pip·yarn·NuGet이 받아 둔 패키지", Impact = "다음 설치 때 다시 받음 (인터넷 필요)", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"npm-cache\_cacache"), Path.Combine(local, @"pip\cache"), Path.Combine(local, @"Yarn\Cache"), Path.Combine(local, @"NuGet\v3-cache"), Path.Combine(local, @"NuGet\plugins-cache") }, DefaultOn = false, Safe = false });
+            list.Add(new JunkItem { Id = "dev", Group = "개발 도구", Emoji = "toolbox", Name = "개발 도구 캐시", Desc = "npm·pip·yarn·NuGet이 받아 둔 패키지 파일이에요.", Impact = "다음에 설치할 때 인터넷으로 다시 받아요.", Mode = JunkMode.Contents, Paths = new[] { Path.Combine(local, @"npm-cache\_cacache"), Path.Combine(local, @"pip\cache"), Path.Combine(local, @"Yarn\Cache"), Path.Combine(local, @"NuGet\v3-cache"), Path.Combine(local, @"NuGet\plugins-cache") }, DefaultOn = false, Safe = false });
 
             // ── 설치 잔재 (폴더째 휴지통으로) ──
-            list.Add(new JunkItem { Id = "drv-amd", Group = "설치 잔재", Emoji = "package", Name = "AMD 드라이버 설치 파일 (C:\\AMD)", Desc = "드라이버 설치 때 압축을 푼 폴더", Impact = "영향 없음 — 드라이버는 이미 설치됨", Mode = JunkMode.Whole, Paths = new[] { root + "AMD" }, ToRecycle = true });
-            list.Add(new JunkItem { Id = "drv-nv", Group = "설치 잔재", Emoji = "package", Name = "엔비디아 드라이버 설치 파일 (C:\\NVIDIA)", Desc = "드라이버 설치 때 압축을 푼 폴더", Impact = "영향 없음 — 드라이버는 이미 설치됨", Mode = JunkMode.Whole, Paths = new[] { root + "NVIDIA" }, ToRecycle = true });
-            list.Add(new JunkItem { Id = "drv-3dp", Group = "설치 잔재", Emoji = "package", Name = "3DP 드라이버 설치 파일 (C:\\3DP)", Desc = "3DP Chip·Net이 받아 둔 드라이버 설치 파일", Impact = "영향 없음 — 드라이버는 이미 설치됨", Mode = JunkMode.Whole, Paths = new[] { root + "3DP" }, ToRecycle = true });
-            list.Add(new JunkItem { Id = "drv-intel", Group = "설치 잔재", Emoji = "package", Name = "인텔 설치 기록 (C:\\Intel)", Desc = "인텔 드라이버 설치 기록·임시 파일", Impact = "영향 없음", Mode = JunkMode.Whole, Paths = new[] { root + "Intel" }, ToRecycle = true, DefaultOn = false });
-            list.Add(new JunkItem { Id = "upg", Group = "설치 잔재", Emoji = "cd", Name = "윈도 업그레이드 잔재", Desc = "Windows10Upgrade · $WINDOWS.~BT · $Windows.~WS · ESD", Impact = "업그레이드가 끝났으면 영향 없음", Mode = JunkMode.Whole, Paths = new[] { root + "Windows10Upgrade", root + "$WINDOWS.~BT", root + "$Windows.~WS", root + "ESD" }, ToRecycle = false, NeedsAdmin = true });
+            list.Add(new JunkItem { Id = "drv-amd", Group = "설치 잔재", Emoji = "package", Name = "AMD 드라이버 설치 파일 (C:\\AMD)", Desc = "드라이버를 설치할 때 압축을 풀어 둔 폴더예요.", Impact = "드라이버는 이미 설치돼 있어서 지워도 괜찮아요.", Mode = JunkMode.Whole, Paths = new[] { root + "AMD" }, ToRecycle = true });
+            list.Add(new JunkItem { Id = "drv-nv", Group = "설치 잔재", Emoji = "package", Name = "엔비디아 드라이버 설치 파일 (C:\\NVIDIA)", Desc = "드라이버를 설치할 때 압축을 풀어 둔 폴더예요.", Impact = "드라이버는 이미 설치돼 있어서 지워도 괜찮아요.", Mode = JunkMode.Whole, Paths = new[] { root + "NVIDIA" }, ToRecycle = true });
+            list.Add(new JunkItem { Id = "drv-3dp", Group = "설치 잔재", Emoji = "package", Name = "3DP 드라이버 설치 파일 (C:\\3DP)", Desc = "3DP Chip·Net이 받아 둔 드라이버 설치 파일이에요.", Impact = "드라이버는 이미 설치돼 있어서 지워도 괜찮아요.", Mode = JunkMode.Whole, Paths = new[] { root + "3DP" }, ToRecycle = true });
+            list.Add(new JunkItem { Id = "drv-intel", Group = "설치 잔재", Emoji = "package", Name = "인텔 설치 기록 (C:\\Intel)", Desc = "인텔 드라이버를 설치하며 남긴 기록과 임시 파일이에요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Whole, Paths = new[] { root + "Intel" }, ToRecycle = true, DefaultOn = false });
+            list.Add(new JunkItem { Id = "upg", Group = "설치 잔재", Emoji = "cd", Name = "윈도 업그레이드 잔재", Desc = "윈도를 업그레이드하고 남은 파일이에요(Windows10Upgrade, $WINDOWS.~BT 등).", Impact = "업그레이드를 마쳤다면 지워도 괜찮아요.", Mode = JunkMode.Whole, Paths = new[] { root + "Windows10Upgrade", root + "$WINDOWS.~BT", root + "$Windows.~WS", root + "ESD" }, ToRecycle = false, NeedsAdmin = true });
 
             // ── 지운 프로그램의 잔재 폴더 (프로그램이 없을 때만) ──
             if (!installed("LM Studio"))
-                list.Add(new JunkItem { Id = "orphan-lmstudio", Group = "설치 잔재", Emoji = "puzzle", Name = "LM Studio 잔재 (.lmstudio)", Desc = "LM Studio는 이미 지워짐 — 모델·설정 파일만 남음", Impact = "다시 설치하면 모델은 새로 받아야 함", Mode = JunkMode.Whole, Paths = new[] { Path.Combine(user, ".lmstudio"), Path.Combine(user, @".cache\lm-studio") }, ToRecycle = true });
+                list.Add(new JunkItem { Id = "orphan-lmstudio", Group = "설치 잔재", Emoji = "puzzle", Name = "LM Studio 잔재 (.lmstudio)", Desc = "LM Studio는 지웠는데 모델과 설정 파일만 남아 있어요.", Impact = "나중에 다시 설치하면 모델을 새로 받아야 해요.", Mode = JunkMode.Whole, Paths = new[] { Path.Combine(user, ".lmstudio"), Path.Combine(user, @".cache\lm-studio") }, ToRecycle = true });
             if (!installed("Pinokio"))
-                list.Add(new JunkItem { Id = "orphan-pinokio", Group = "설치 잔재", Emoji = "puzzle", Name = "Pinokio 잔재", Desc = "Pinokio는 이미 지워짐 — AI 앱·모델 파일만 남음", Impact = "영향 없음", Mode = JunkMode.Whole, Paths = new[] { root + "pinokio", Path.Combine(user, "pinokio") }, ToRecycle = true });
+                list.Add(new JunkItem { Id = "orphan-pinokio", Group = "설치 잔재", Emoji = "puzzle", Name = "Pinokio 잔재", Desc = "Pinokio는 지웠는데 AI 앱과 모델 파일만 남아 있어요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Whole, Paths = new[] { root + "pinokio", Path.Combine(user, "pinokio") }, ToRecycle = true });
             if (!installed("Ollama"))
-                list.Add(new JunkItem { Id = "orphan-ollama", Group = "설치 잔재", Emoji = "puzzle", Name = "Ollama 잔재 (.ollama)", Desc = "Ollama는 이미 지워짐 — 모델 파일만 남음", Impact = "영향 없음", Mode = JunkMode.Whole, Paths = new[] { Path.Combine(user, ".ollama") }, ToRecycle = true });
+                list.Add(new JunkItem { Id = "orphan-ollama", Group = "설치 잔재", Emoji = "puzzle", Name = "Ollama 잔재 (.ollama)", Desc = "Ollama는 지웠는데 모델 파일만 남아 있어요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Whole, Paths = new[] { Path.Combine(user, ".ollama") }, ToRecycle = true });
             if (!installed("Docker"))
-                list.Add(new JunkItem { Id = "orphan-docker", Group = "설치 잔재", Emoji = "puzzle", Name = "Docker 잔재", Desc = "Docker Desktop은 이미 지워짐 — 이미지 파일만 남음", Impact = "영향 없음", Mode = JunkMode.Whole, Paths = new[] { Path.Combine(local, "Docker"), Path.Combine(user, ".docker") }, ToRecycle = true });
+                list.Add(new JunkItem { Id = "orphan-docker", Group = "설치 잔재", Emoji = "puzzle", Name = "Docker 잔재", Desc = "Docker Desktop은 지웠는데 이미지 파일만 남아 있어요.", Impact = "지워도 PC에 영향을 주지 않아요.", Mode = JunkMode.Whole, Paths = new[] { Path.Combine(local, "Docker"), Path.Combine(user, ".docker") }, ToRecycle = true });
 
             // ── 다운로드 ──
-            list.Add(new JunkItem { Id = "dl-installers", Group = "다운로드", Emoji = "inbox", Name = "다운로드 폴더의 오래된 설치 파일", Desc = "30일 넘은 설치 파일(exe·msi·msix) — 하나씩 골라 휴지통으로", Impact = "필요하면 다시 받으면 됨", Mode = JunkMode.OldInstallers, Paths = new[] { AppPaths.Downloads }, ToRecycle = true, OlderThan = TimeSpan.FromDays(30), Safe = false });
+            list.Add(new JunkItem { Id = "dl-installers", Group = "다운로드", Emoji = "inbox", Name = "다운로드 폴더의 오래된 설치 파일", Desc = "다운로드 폴더에 30일 넘게 남아 있는 설치 파일(exe·msi·msix)이에요. 하나씩 골라 휴지통으로 보내요.", Impact = "필요하면 다시 받으면 돼요.", Mode = JunkMode.OldInstallers, Paths = new[] { AppPaths.Downloads }, ToRecycle = true, OlderThan = TimeSpan.FromDays(30), Safe = false });
 
             foreach (var j in list) j.Checked = j.DefaultOn;
             return list;
@@ -144,7 +144,7 @@ namespace FeatherClean.Core
             }
             paths.Add(Path.Combine(userData, "ShaderCache"));
             paths.Add(Path.Combine(userData, "GrShaderCache"));
-            list.Add(new JunkItem { Id = id, Group = "브라우저", Emoji = "globe", Name = label + " 캐시", Desc = "웹 페이지 임시 저장본 (모든 프로필)", Impact = "로그인·쿠키·방문 기록은 그대로 — 브라우저를 닫고 하면 더 많이 지워짐", Mode = JunkMode.Contents, Paths = paths.ToArray() });
+            list.Add(new JunkItem { Id = id, Group = "브라우저", Emoji = "globe", Name = label + " 캐시", Desc = "웹 페이지를 빨리 열려고 저장해 둔 파일이에요. 모든 프로필을 함께 정리해요.", Impact = "로그인, 쿠키, 방문 기록은 그대로예요. 브라우저를 닫고 정리하면 더 많이 지워져요.", Mode = JunkMode.Contents, Paths = paths.ToArray() });
         }
 
         private static IEnumerable<string> SafeDirs(string d)
@@ -254,7 +254,7 @@ namespace FeatherClean.Core
                         if (j.ToRecycle)
                         {
                             if (Files.ToRecycleBin(targets)) r.Freed = size;
-                            else r.Notes.Add("휴지통으로 옮기지 못한 폴더가 있음");
+                            else r.Notes.Add("휴지통으로 옮기지 못한 폴더가 있어요.");
                         }
                         else
                         {

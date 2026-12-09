@@ -24,7 +24,7 @@ namespace FeatherClean.Core
     }
 
     /// <summary>
-    /// 깃털 정리의 판단 기준 — 지난 'PC 정리 도우미'에서 실제 PC로 다듬은 규칙에 국내 금융·공공 보안 모듈을 더함.
+    /// 깃털클리너의 판단 기준 — 지난 'PC 정리 도우미'에서 실제 PC로 다듬은 규칙에 국내 금융·공공 보안 모듈을 더함.
     /// 순위: 1 바로 삭제 · 2 삭제 권장 · 3 안 쓰면 삭제 · 4 개발 도구 · 5 확인 후 결정 · 9 유지 · 0 판단 보류(규칙 없음)
     /// 앞에 있는 규칙이 먼저 맞음 → 꼭 지켜야 하는 것(회사 보안·드라이버)을 위에 둠
     /// </summary>
@@ -100,7 +100,7 @@ namespace FeatherClean.Core
             E(1, @"PC Health Check|PC 상태 검사", "이 PC에 윈도 11을 깔 수 있는지 검사하는 도구예요.", "검사를 마쳤다면 지워도 괜찮아요."),
             E(1, @"Toolbar|툴바|Ask\.com|Babylon|알툴바|ALToolbar|줌툴바|ZumToolbar", "브라우저에 붙어 광고나 검색창을 띄우는 툴바예요.", "지우면 브라우저가 가벼워져요."),
             E(1, @"Driver Booster|DriverPack|Driver Easy|Driver Updater|DriverMax|Driver Genius|Driver Talent|드라이버 ?업데이트", "드라이버를 자동으로 바꿔 주는 도구예요.", "맞지 않는 드라이버를 깔거나 광고를 띄울 수 있어서 지우는 편이 좋아요."),
-            E(1, @"Advanced SystemCare|Reimage|PC Optimizer|Wise Care|Clean Master|Speed ?Up|PC Cleaner|Registry Cleaner|레지스트리 ?클리너|ByteFence|Segurazo|OneLaunch|Wave Browser|Shift Browser", "광고를 띄우거나 다른 프로그램과 함께 끼워 깔리는 PC 최적화 프로그램이에요.", "윈도 기본 기능과 깃털 정리로 충분해요. 지워도 괜찮아요."),
+            E(1, @"Advanced SystemCare|Reimage|PC Optimizer|Wise Care|Clean Master|Speed ?Up|PC Cleaner|Registry Cleaner|레지스트리 ?클리너|ByteFence|Segurazo|OneLaunch|Wave Browser|Shift Browser", "광고를 띄우거나 다른 프로그램과 함께 끼워 깔리는 PC 최적화 프로그램이에요.", "윈도 기본 기능과 깃털클리너로 충분해요. 지워도 괜찮아요."),
             E(1, @"Adobe Flash|Shockwave|Silverlight|QuickTime", "지원이 끝난 웹 추가 기능이에요.", "보안 업데이트가 더는 나오지 않아서 지우는 편이 안전해요."),
             E(1, @"Java Auto Updater|Apple Software Update|Adobe Genuine|AdobeGC|McAfee WebAdvisor", "업데이트나 정품 여부를 확인하는 보조 도구예요.", "지워도 원래 프로그램은 그대로 쓸 수 있어요."),
             E(1, @"uTorrent|µTorrent|BitTorrent", "광고와 끼워 깔기가 들어 있는 토렌트 프로그램이에요.", "지워도 괜찮아요. 토렌트가 필요하면 광고 없는 qBittorrent를 쓰세요."),
@@ -111,8 +111,8 @@ namespace FeatherClean.Core
             E(2, @"^SIV$|System Information Viewer", "기가바이트 시스템 정보·팬 조절 도구예요.", "팬 설정은 BIOS에서 할 수 있어요. 지워도 괜찮아요."),
             E(2, @"@BIOS|Gigabyte.*(Update|Utility)", "기가바이트 BIOS 업데이트 도구예요.", "지워도 PC에 영향을 주지 않아요."),
             E(2, @"Google Play Games|Google Play 게임즈", "PC에서 모바일 게임을 하는 구글 플레이 게임즈예요. 서비스가 늘 떠 있어요.", "PC에서 모바일 게임을 하지 않으면 지워도 괜찮아요."),
-            E(2, @"^PC Manager$|Microsoft PC Manager", "MS가 만든 PC 정리 도구예요. 서비스가 늘 떠 있어요.", "깃털 정리와 하는 일이 겹쳐요. 지워도 괜찮아요."),
-            E(2, @"CCleaner|Avast Cleanup|AVG TuneUp|IObit|Glary|Ashampoo WinOptimizer|Auslogics", "광고를 띄우거나 유료 결제를 권하는 정리 프로그램이에요.", "깃털 정리와 하는 일이 겹쳐요. 지워도 괜찮아요."),
+            E(2, @"^PC Manager$|Microsoft PC Manager", "MS가 만든 PC 정리 도구예요. 서비스가 늘 떠 있어요.", "깃털클리너와 하는 일이 겹쳐요. 지워도 괜찮아요."),
+            E(2, @"CCleaner|Avast Cleanup|AVG TuneUp|IObit|Glary|Ashampoo WinOptimizer|Auslogics", "광고를 띄우거나 유료 결제를 권하는 정리 프로그램이에요.", "깃털클리너와 하는 일이 겹쳐요. 지워도 괜찮아요."),
             E(2, @"Avast (Free )?Antivirus|AVG (Free|AntiVirus)|Norton|McAfee|Avira|360 Total Security|Kaspersky Free", "개인용 백신(무료판·체험판)이에요.", "윈도 보안(Defender)과 하는 일이 겹쳐요. 백신은 하나만 써야 PC가 가벼워요."),
             E(2, @"Teams Machine-Wide Installer", "예전 팀즈를 자동으로 깔아 주던 도우미예요.", "새 팀즈와는 따로라서 지워도 괜찮아요."),
             E(2, @"Bonjour", "같은 네트워크의 애플 기기를 찾는 서비스예요. 늘 떠 있어요.", "아이튠즈나 애플 프린터를 쓰지 않으면 지워도 괜찮아요."),
@@ -297,6 +297,32 @@ namespace FeatherClean.Core
                 case 5: return "확인 후 결정";
                 case 9: return "유지";
                 default: return "판단 보류";
+            }
+        }
+
+        public static string AppPriorityHelp(int p)
+        {
+            switch (p)
+            {
+                case 1: return "없어도 PC 동작에 영향을 주지 않아요. 바로 지워도 돼요.";
+                case 2: return "늘 떠 있거나 다른 프로그램과 하는 일이 겹쳐요. 지우는 편이 좋아요.";
+                case 3: return "쓰지 않는다면 지워도 돼요.";
+                case 4: return "개발할 때 쓰는 도구예요. 개발을 하지 않으면 지워도 돼요.";
+                case 5: return "지우기 전에 한 번 확인해 보세요.";
+                case 9: return "지우면 다른 프로그램이나 장치가 제대로 동작하지 않을 수 있어요.";
+                default: return "판단 규칙에 없는 프로그램이에요. 웹 검색으로 확인해 보세요.";
+            }
+        }
+
+        public static string StartupPriorityHelp(int p)
+        {
+            switch (p)
+            {
+                case 1: return "프로그램은 지워졌는데 등록만 남았어요. 지워도 돼요.";
+                case 2: return "PC를 켤 때 같이 뜰 필요가 없어요. 꺼도 프로그램은 그대로 쓸 수 있어요.";
+                case 3: return "쓰는지에 따라 켜 두거나 꺼요.";
+                case 9: return "켜 두는 편이 좋아요.";
+                default: return "판단 규칙에 없는 항목이에요. 웹 검색으로 확인해 보세요.";
             }
         }
 

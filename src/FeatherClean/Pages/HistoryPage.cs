@@ -20,21 +20,21 @@ namespace FeatherClean.Pages
 
         public override FrameworkElement Build()
         {
-            var head = U.PageHead("scroll", "기록·설정", "정리한 내용을 모두 남김. 켜질 때 끈 것은 여기서 다시 켤 수 있고, 지운 파일은 휴지통에서 되살릴 수 있음");
+            var head = U.PageHead("scroll", "기록·설정", "정리한 내용을 모두 남겨요. 끈 시작프로그램은 여기서 다시 켤 수 있고, 지운 파일은 휴지통에서 되살릴 수 있어요.");
             var body = new StackPanel();
             var items = History.Items.OrderByDescending(x => x.Time).ToList();
 
             // 요약
             var sum = Columns(Star(), Star(), Star());
             sum.Children.Add(Stat("broom", "지금까지 확보한 공간", Fmt.Size(History.TotalFreed)));
-            sum.Children.Add(At(Stat("rocket", "켜질 때 끈 것", items.Count(x => x.Undo != UndoKind.None && !x.Undone) + "개"), 1));
+            sum.Children.Add(At(Stat("rocket", "꺼 둔 시작프로그램", items.Count(x => x.Undo != UndoKind.None && !x.Undone) + "개"), 1));
             sum.Children.Add(At(Stat("trash", "지운 프로그램", items.Count(x => x.Kind == "프로그램 삭제") + "개"), 2));
             sum.Margin = new Thickness(-6, 0, -6, 0);
             body.Children.Add(sum);
 
             body.Children.Add(GroupHead("기록", items.Count > 0 ? items.Count + "건" : null));
             var list = new StackPanel();
-            if (items.Count == 0) list.Children.Add(U.Empty("m-sleepy", "아직 정리한 기록이 없어요", "청소·프로그램 삭제·켜질 때 끄기를 하면 여기에 남음"));
+            if (items.Count == 0) list.Children.Add(U.Empty("m-sleepy", "아직 정리한 기록이 없어요", "청소하거나 프로그램을 지우거나 시작프로그램을 끄면 여기에 남아요."));
             string lastDay = null;
             foreach (var e in items.Take(_all ? 2000 : 80))
             {
@@ -75,10 +75,10 @@ namespace FeatherClean.Pages
             // 설정
             body.Children.Add(GroupHead("설정"));
             var st = new StackPanel();
-            st.Children.Add(Setting("조용히 삭제", "MSI·Inno 설치 프로그램은 제거 창 없이 지움 (나머지는 원래 제거 창이 뜸)", Settings.QuietUninstall, v => Settings.QuietUninstall = v));
+            st.Children.Add(Setting("조용히 삭제", "MSI·Inno로 설치한 프로그램은 제거 창 없이 지워요. 나머지는 원래 제거 창이 떠요.", Settings.QuietUninstall, v => Settings.QuietUninstall = v));
             st.Children.Add(Setting("정리 전에 복원 지점 만들기", "'추천대로 정리'와 프로그램 삭제 전에 복원 지점을 만듦 (관리자 권한으로 열었을 때)", Settings.RestorePointFirst, v => Settings.RestorePointFirst = v));
-            st.Children.Add(Setting("켜질 때 화면을 프로그램별로 묶기", "같은 프로그램이 등록한 시작프로그램·예약 작업·서비스를 한데 모아 보여 줌", Settings.GroupStartup, v => Settings.GroupStartup = v));
-            st.Children.Add(Setting("샌드박스에 공동인증서 가져가기", "샌드박스 안에서 PC의 공동인증서(NPKI 폴더)를 읽기 전용으로 씀", Settings.SandboxCerts, v => Settings.SandboxCerts = v));
+            st.Children.Add(Setting("시작프로그램을 프로그램별로 묶어 보기", "같은 프로그램이 등록한 시작프로그램, 예약 작업, 서비스를 한데 모아 보여 드려요.", Settings.GroupStartup, v => Settings.GroupStartup = v));
+            st.Children.Add(Setting("샌드박스에 공동인증서 가져가기", "샌드박스 안에서 PC의 공동인증서(NPKI 폴더)를 읽기 전용으로 써요.", Settings.SandboxCerts, v => Settings.SandboxCerts = v));
             var links = U.H(U.Btn("기록 폴더 열기", () => Shell.Open(AppPaths.DataDir), "Ghost", "openfolder"),
                 U.Btn("휴지통 열기", () => Shell.Open("shell:RecycleBinFolder"), "Ghost", "recycle"),
                 U.Btn("중복 파일 비교 기록 지우기", () => { DupFinder.ClearCache(); Ask.Info("지웠어요", "다음 중복 검사는 모든 파일을 처음부터 다시 읽음.", "check"); }, "Ghost", "repeat"));
@@ -86,7 +86,7 @@ namespace FeatherClean.Pages
             st.Children.Add(links);
             body.Children.Add(U.Card(st, 14));
 
-            var about = U.Sub("깃털 정리 v" + MainWindow.Version + " · 모든 기능 무료 · 광고 없음 · 켜 둘 때만 동작하고 뒤에 남아 돌지 않음", 12, true);
+            var about = U.Sub("깃털클리너 v" + MainWindow.Version + " · 모든 기능 무료, 광고 없음 · 켜 둘 때만 동작하고 뒤에 남아 돌지 않아요.", 12, true);
             about.Margin = new Thickness(4, 16, 0, 0);
             body.Children.Add(about);
             return Frame(head, body);
@@ -120,8 +120,10 @@ namespace FeatherClean.Pages
                 case "청소": return "broom";
                 case "프로그램 삭제": return "trash";
                 case "남은 폴더": return "folder";
-                case "켜질 때 끄기": return "zzz";
-                case "켜질 때 켜기": return "rocket";
+                case "켜질 때 끄기":
+                case "시작프로그램 끄기": return "zzz";
+                case "켜질 때 켜기":
+                case "시작프로그램 켜기": return "rocket";
                 case "잔재 삭제": return "puzzle";
                 case "지금 끄기": return "stop";
                 case "중복 파일": return "pages";
@@ -137,7 +139,7 @@ namespace FeatherClean.Pages
             g.Children.Add(Emo.Img(KindEmoji(e.Kind), 24));
             var title = U.H(U.M(U.Chip(e.Kind, Theme.Sub, Theme.Hover, null, 11), 0, 0, 8, 0), U.T(e.Title, 13.5, FontWeights.SemiBold, Theme.B(e.Undone ? Theme.Sub : Theme.Ink)),
                 e.Undone ? U.M(U.Chip("되돌림", Theme.Ok, Theme.OkSoft, null, 11), 8, 0, 0, 0) : null);
-            var meta = string.Join(" · ", new[] { e.Time.ToString("HH:mm"), e.Detail, e.ToRecycle ? "휴지통에서 되살릴 수 있음" : null }.Where(x => !string.IsNullOrEmpty(x)));
+            var meta = string.Join(" · ", new[] { e.Time.ToString("HH:mm"), e.Detail, e.ToRecycle ? "휴지통에서 되살릴 수 있어요" : null }.Where(x => !string.IsNullOrEmpty(x)));
             g.Children.Add(At(U.V(title, U.M(U.Sub(meta, 12, true), 0, 3, 0, 0)), 1));
             if (e.Freed > 0)
             {
@@ -161,7 +163,7 @@ namespace FeatherClean.Pages
             var it = S.Startups == null ? null : S.Startups.FirstOrDefault(x => x.Key == e.UndoData);
             if (it == null)
             {
-                Ask.Info("항목을 찾지 못했어요", "이미 지워졌거나 프로그램이 삭제된 것 같아요. '켜질 때' 화면에서 확인해 주세요.", "warn");
+                Ask.Info("항목을 찾지 못했어요", "이미 지워졌거나 프로그램이 삭제된 것 같아요. '시작프로그램' 화면에서 확인해 주세요.", "warn");
                 return;
             }
             if (it.NeedsAdmin && !Env.IsAdmin) { W.NeedAdmin("모든 사용자용 시작 항목 다시 켜기"); return; }
@@ -171,7 +173,7 @@ namespace FeatherClean.Pages
                 if (err != null) { Ask.Info("다시 켜지 못했어요", err, "warn"); return; }
             }
             History.MarkUndone(e);
-            S.LastNote = it.Name + " — 다음에 켜질 때 다시 같이 뜸";
+            S.LastNote = "'" + it.Name + "' 항목을 다시 켰어요. 다음에 PC를 켤 때 같이 떠요.";
             S.Notify();
         }
 
@@ -179,11 +181,11 @@ namespace FeatherClean.Pages
         {
             if (!Env.IsAdmin) { W.NeedAdmin("복원 지점 만들기"); return; }
             string err = null;
-            Work.Run(W, "복원 지점을 만드는 중", () => { err = RestorePoint.Create("깃털 정리 — 직접 만든 복원 지점"); return err; }, r =>
+            Work.Run(W, "복원 지점을 만드는 중", () => { err = RestorePoint.Create("깃털클리너 — 직접 만든 복원 지점"); return err; }, r =>
             {
                 if (r == null)
                 {
-                    History.Add(new HistoryEntry { Kind = "복원 지점", Title = "복원 지점 만듦", Detail = "깃털 정리 — 직접 만든 복원 지점" });
+                    History.Add(new HistoryEntry { Kind = "복원 지점", Title = "복원 지점 만듦", Detail = "깃털클리너 — 직접 만든 복원 지점" });
                     Ask.Info("복원 지점을 만들었어요", "문제가 생기면 '복원 창 열기'에서 이 시점으로 되돌릴 수 있음.", "m-cheer");
                 }
                 else Ask.Info("복원 지점을 만들지 못했어요", r, "warn");

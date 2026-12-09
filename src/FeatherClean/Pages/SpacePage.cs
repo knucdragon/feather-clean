@@ -30,7 +30,9 @@ namespace FeatherClean.Pages
 
         public override string Id { get { return "space"; } }
         public override string Emoji { get { return "chart"; } }
-        public override string Label { get { return "공간"; } }
+        public override string Label { get { return "큰 파일 찾기"; } }
+        public override string Tip { get { return "폴더별 크기·큰 파일·중복 파일"; } }
+        public override void Refresh() { if (Tab != 2 && S.Space != null && S.Space.Root != null && !S.ScanningSpace) { _at = null; S.ScanSpace(S.Space.Root.Path); } else W.Render(); }
 
         public override void OnProgress()
         {
@@ -42,7 +44,7 @@ namespace FeatherClean.Pages
         {
             _progress = null;
             var tabs = U.Segments(new[] { "폴더별 크기", "큰 파일", "중복 파일" }, Tab, i => { Tab = i; ResetScroll(); W.Render(); });
-            var head = U.PageHead("chart", "공간", "무엇이 공간을 차지하는지 보고 필요 없는 것만 골라 휴지통으로 보냄", tabs);
+            var head = U.PageHead("chart", "큰 파일 찾기", "무엇이 공간을 차지하는지 보고, 필요 없는 것만 골라 휴지통으로 보내요.", tabs);
             if (Tab == 2) return Dups(head);
             return Tab == 1 ? BigFiles(head) : Folders(head);
         }
@@ -97,7 +99,7 @@ namespace FeatherClean.Pages
             body.Children.Add(Targets());
             if (S.Space == null || S.Space.Root == null)
             {
-                body.Children.Add(U.Card(U.Empty("m-happy", "어디를 볼까요?", "위에서 드라이브나 폴더를 고르면 큰 폴더부터 보여 줌. 시스템 드라이브는 1~2분 걸릴 수 있음"), 10));
+                body.Children.Add(U.Card(U.Empty("m-happy", "어디를 볼까요?", "위에서 드라이브나 폴더를 고르면 큰 폴더부터 보여 드려요. 시스템 드라이브는 1~2분쯤 걸릴 수 있어요."), 10));
                 return Frame(head, body);
             }
             if (_atOf != S.Space) { _atOf = S.Space; _at = S.Space.Root; }
@@ -142,7 +144,7 @@ namespace FeatherClean.Pages
                 sz.HorizontalAlignment = HorizontalAlignment.Right;
                 g.Children.Add(At(sz, 3));
                 g.Children.Add(At(U.M(U.GlyphBtn(Emo.GFolder, () => Shell.ShowInExplorer(node.Path), "탐색기에서 열기", 30), 8, 0, 0, 0), 4));
-                list.Children.Add(U.Row(g, node.Children.Count > 0 ? (Action)(() => { _at = node; ResetScroll(); W.Render(); }) : null, 10));
+                list.Children.Add(U.Row(g, null, 10, node.Children.Count > 0 ? (Action)(() => { _at = node; ResetScroll(); W.Render(); }) : null));
             }
             if (_at.OwnFiles > 0)
             {
@@ -156,7 +158,7 @@ namespace FeatherClean.Pages
             }
             if (list.Children.Count == 0) list.Children.Add(U.Empty("m-sleepy", "안에 폴더가 없어요", null));
             body.Children.Add(U.Card(list, 6));
-            var tip = U.Sub("두 번 누르면 안으로 들어감 · 무엇인지 모르는 폴더는 '청소'나 '프로그램' 화면에서 정리하는 것이 안전함", 12, true);
+            var tip = U.Sub("폴더를 누르면 안으로 들어가요. 무엇인지 모르는 폴더는 '청소'나 '설치된 프로그램' 화면에서 정리하는 편이 안전해요.", 12, true);
             tip.Margin = new Thickness(4, 10, 0, 0);
             body.Children.Add(tip);
             return Frame(head, body, Footer(null, U.Btn("위로", () => { if (_at.Parent != null) { _at = _at.Parent; W.Render(); } }, "Pill"), U.Btn("큰 파일 보기", () => { Tab = 1; W.Render(); }, "Soft", "pages")));
@@ -178,7 +180,7 @@ namespace FeatherClean.Pages
             body.Children.Add(Targets());
             if (S.Space == null)
             {
-                body.Children.Add(U.Card(U.Empty("m-happy", "어디를 볼까요?", "드라이브나 폴더를 고르면 가장 큰 파일 100개를 보여 줌"), 10));
+                body.Children.Add(U.Card(U.Empty("m-happy", "어디를 볼까요?", "드라이브나 폴더를 고르면 가장 큰 파일 100개를 보여 드려요."), 10));
                 return Frame(head, body);
             }
             var list = new StackPanel();
@@ -202,12 +204,12 @@ namespace FeatherClean.Pages
                 sz.HorizontalAlignment = HorizontalAlignment.Right;
                 g.Children.Add(At(sz, 4));
                 g.Children.Add(At(U.M(U.GlyphBtn(Emo.GFolder, () => Shell.ShowInExplorer(ff.Path), "위치 열기", 30), 8, 0, 0, 0), 5));
-                list.Children.Add(U.Row(g, () => Shell.ShowInExplorer(ff.Path), 10));
+                list.Children.Add(U.Row(g, null, 10, sys ? (Action)null : () => { c.IsChecked = c.IsChecked != true; }));
             }
             if (list.Children.Count == 0) list.Children.Add(U.Empty("m-sleepy", "큰 파일이 없어요", null));
             body.Children.Add(U.Card(list, 6));
             var picked = S.Space.Biggest.Where(f => f.Checked && !SystemFile(f.Path)).ToList();
-            var left = U.V(U.T("선택 " + picked.Count + "개 · " + Fmt.Size(picked.Sum(f => f.Size)), 15, FontWeights.Bold), U.Sub("휴지통으로 보냄 — 필요하면 휴지통에서 되살릴 수 있음", 12));
+            var left = U.V(U.T(picked.Count + "개 골랐어요 · " + Fmt.Size(picked.Sum(f => f.Size)), 15, FontWeights.Bold), U.Sub("줄을 누르면 골라져요. 휴지통으로 보내니 필요하면 되살릴 수 있어요.", 12));
             var go = U.Btn("휴지통으로", () => RecycleBig(picked), "Danger", "trash");
             go.IsEnabled = picked.Count > 0;
             return Frame(head, body, Footer(left, go));
@@ -230,13 +232,13 @@ namespace FeatherClean.Pages
         {
             if (picked.Count == 0) return;
             if (!Ask.Confirm("trash", picked.Count + "개 파일을 휴지통으로 보낼까요?", "합계 " + Fmt.Size(picked.Sum(f => f.Size)),
-                picked.Select(f => f.Path + " — " + Fmt.Size(f.Size)).ToList(), "휴지통으로", true, "휴지통을 비우기 전까지는 되살릴 수 있음")) return;
+                picked.Select(f => f.Path + " — " + Fmt.Size(f.Size)).ToList(), "휴지통으로", true, "휴지통을 비우기 전까지는 되살릴 수 있어요.")) return;
             Work.Run(W, "휴지통으로 옮기는 중", () =>
             {
                 bool ok = Files.ToRecycleBin(picked.Select(f => f.Path).ToList());
                 foreach (var f in picked.Where(f => !File.Exists(f.Path)))
                     History.Add(new HistoryEntry { Kind = "큰 파일", Title = Path.GetFileName(f.Path), Detail = Path.GetDirectoryName(f.Path), Freed = f.Size, ToRecycle = true });
-                return ok ? null : "일부 파일을 옮기지 못함 (쓰는 중이거나 권한 없음)";
+                return ok ? null : "쓰는 중이거나 권한이 없는 파일은 옮기지 못했어요.";
             }, err =>
             {
                 S.Space.Biggest.RemoveAll(f => !File.Exists(f.Path));
@@ -290,12 +292,12 @@ namespace FeatherClean.Pages
             if (S.Dups == null)
             {
                 body.Children.Add(U.Card(U.Empty("m-happy", "같은 파일이 여러 군데 있나 찾아볼까요?",
-                    "크기 → 앞뒤 일부 → 전체 내용 순서로 비교하고, 지우기 직전에 한 번 더 바이트 단위로 확인함. 지운 사본은 휴지통으로 감"), 10));
+                    "크기, 앞뒤 일부, 전체 내용 순서로 비교하고 지우기 직전에 한 번 더 확인해요. 지운 사본은 휴지통으로 가요."), 10));
                 return Frame(head, body);
             }
             if (S.Dups.Count == 0)
             {
-                body.Children.Add(U.Card(U.Empty("m-cheer", "중복 파일이 없어요", "고른 곳에는 같은 내용의 사본이 없음"), 10));
+                body.Children.Add(U.Card(U.Empty("m-cheer", "중복 파일이 없어요", "고른 곳에는 같은 내용의 사본이 없어요."), 10));
                 return Frame(head, body);
             }
 
@@ -331,18 +333,18 @@ namespace FeatherClean.Pages
                     r.Children.Add(At(info, 1));
                     r.Children.Add(At(U.M(AdviceChip(f.Advice), 8, 0, 0, 0), 2));
                     r.Children.Add(At(U.GlyphBtn(Emo.GFolder, () => Shell.ShowInExplorer(ff.Path), "위치 열기", 30), 3));
-                    card.Children.Add(U.Row(r, () => Shell.ShowInExplorer(ff.Path), 8));
+                    card.Children.Add(U.Row(r, null, 8, () => { c.IsChecked = c.IsChecked != true; }));
                 }
                 body.Children.Add(U.M(U.Card(card, 8), 0, 0, 0, 10));
             }
             if (S.Dups.Count(g => _dupKind == "전체" || g.Kind == _dupKind) > shown.Count)
-                body.Children.Add(U.Sub("가장 큰 300묶음만 보여 줌 — 정리 후 다시 찾으면 나머지가 보임", 12));
+                body.Children.Add(U.Sub("가장 큰 300묶음만 보여 드려요. 정리한 뒤 다시 찾으면 나머지가 보여요.", 12));
 
             var picked = S.Dups.SelectMany(g => g.Files.Where(f => f.Checked)).ToList();
-            var left = U.V(U.T("선택 " + picked.Count + "개 · " + Fmt.Size(picked.Sum(f => f.Size)), 15, FontWeights.Bold),
-                U.Sub("묶음마다 최소 1개는 남김 · 지우기 직전에 내용이 같은지 다시 확인", 12));
+            var left = U.V(U.T("사본 " + picked.Count + "개 골랐어요 · " + Fmt.Size(picked.Sum(f => f.Size)), 15, FontWeights.Bold),
+                U.Sub("묶음마다 적어도 하나는 남기고, 지우기 직전에 내용이 같은지 다시 확인해요.", 12));
             var auto = U.Btn("권장대로 고르기", () => { foreach (var g in S.Dups) DupFinder.Advise(g); W.Render(); }, "Pill");
-            var none = U.Btn("선택 해제", () => { foreach (var f in S.Dups.SelectMany(g => g.Files)) f.Checked = false; W.Render(); }, "Ghost");
+            var none = U.Btn("고르기 취소", () => { foreach (var f in S.Dups.SelectMany(g => g.Files)) f.Checked = false; W.Render(); }, "Ghost");
             var del = U.Btn("사본 휴지통으로", RemoveDups, "Danger", "trash");
             del.IsEnabled = picked.Count > 0;
             return Frame(head, body, Footer(left, auto, none, del));
@@ -366,8 +368,8 @@ namespace FeatherClean.Pages
             if (picked.Count == 0) return;
             var allIn = groups.Where(g => g.Files.All(f => f.Checked)).ToList();
             var caution = picked.Where(f => f.Advice == DupAdvice.Caution).ToList();
-            var note = "휴지통으로 보냄 — 되살릴 수 있음";
-            if (allIn.Count > 0) note = "⚠ 모두 체크한 묶음 " + allIn.Count + "개는 건너뜀 (하나는 남겨야 함). " + note;
+            var note = "휴지통으로 보내니 되살릴 수 있어요.";
+            if (allIn.Count > 0) note = "⚠ 모두 고른 묶음 " + allIn.Count + "개는 건너뛰어요. 하나는 남겨야 해요. " + note;
             if (caution.Count > 0) note = "⚠ 프로그램 폴더 안 파일 " + caution.Count + "개가 들어 있음 — 그 프로그램이 고장 날 수 있음. " + note;
             if (!Ask.Confirm("trash", "사본 " + picked.Count + "개를 휴지통으로 보낼까요?", "합계 " + Fmt.Size(picked.Sum(f => f.Size)),
                 picked.Select(f => f.Path).ToList(), "휴지통으로", true, note)) return;

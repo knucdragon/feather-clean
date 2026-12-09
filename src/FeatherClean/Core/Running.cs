@@ -157,6 +157,9 @@ namespace FeatherClean.Core
                 g.Priority = g.Owner.Priority; g.Role = g.Owner.Role; g.Impact = g.Owner.Impact; g.Tag = g.Owner.Tag;
             }
             var names = string.Join(" ", g.Procs.Select(p => p.Name + " " + (p.Service ?? "")));
+            // PC를 켤 때 자동으로 뜨는 묶음은 '지우면'보다 '끄면' 어떻게 되는지가 더 중요함 — 시작프로그램 규칙에 있으면 그 설명을 씀
+            var off = Kb.Match(Kb.Startup, g.Name, g.Publisher, names);
+            if (!off.Matched) off = Kb.Match(Kb.Services, g.Name, g.Publisher, names);
             if (string.IsNullOrEmpty(g.Role))
             {
                 var r = Kb.Match(Kb.Apps, g.Name, g.Publisher, names);
@@ -164,6 +167,7 @@ namespace FeatherClean.Core
                 if (!r.Matched) r = Kb.Match(Kb.Services, g.Name, g.Publisher, names);
                 if (r.Matched) { g.Priority = r.Priority; g.Role = r.Role; g.Impact = r.Impact; g.Tag = r.Tag; }
             }
+            if (off.Matched && g.AutoStarts.Count > 0 && !string.IsNullOrEmpty(g.Role)) g.Impact = off.Impact;
             if (string.IsNullOrEmpty(g.Role))
             {
                 var desc = g.Procs.Select(p => FileMeta.Description(p.Path)).FirstOrDefault(d => d.Length > 0);
@@ -236,7 +240,7 @@ namespace FeatherClean.Core
                         else errs.Add(svc + ": 멈출 수 없는 서비스");
                     }
                 }
-                catch (InvalidOperationException) { errs.Add(svc + ": 관리자 권한이 필요함"); }
+                catch (InvalidOperationException) { errs.Add(svc + ": 관리자 권한이 필요해요"); }
                 catch (Exception ex) { errs.Add(svc + ": " + ex.Message); }
             }
             foreach (var p in g.Procs.Where(p => p.Service == null))
@@ -252,7 +256,7 @@ namespace FeatherClean.Core
                     }
                 }
                 catch (ArgumentException) { } // 이미 꺼짐
-                catch (System.ComponentModel.Win32Exception) { errs.Add(p.Name + ": 관리자 권한이 필요함"); }
+                catch (System.ComponentModel.Win32Exception) { errs.Add(p.Name + ": 관리자 권한이 필요해요"); }
                 catch (Exception ex) { errs.Add(p.Name + ": " + ex.Message); }
             }
             return errs;

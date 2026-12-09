@@ -190,8 +190,8 @@ namespace FeatherClean.Core
             {
                 double free = sd.FreeRatio;
                 var detail = sd.Letter.TrimEnd(':') + " 드라이브에 " + Fmt.Size(sd.Free) + "(" + Fmt.Percent(free) + ")가 남아 있어요";
-                if (free < 0.10) f.Add(new Finding { Level = Level.Danger, Title = "시스템 드라이브 공간이 거의 없어요", Detail = detail + ". 10%보다 적으면 윈도 업데이트와 임시 파일이 쌓일 자리가 없어서 PC가 느려져요", Action = "space", ActionText = "용량 보기" });
-                else if (free < 0.15) f.Add(new Finding { Level = Level.Warn, Title = "시스템 드라이브 여유가 적어요", Detail = detail + ". 15~20% 넘게 비워 두면 PC가 쾌적해요", Action = "space", ActionText = "용량 보기" });
+                if (free < 0.10) f.Add(new Finding { Level = Level.Danger, Title = "시스템 드라이브 공간이 거의 없어요", Detail = detail + ". 10%보다 적으면 윈도 업데이트와 임시 파일이 쌓일 자리가 없어서 PC가 느려져요", Action = "space", ActionText = "큰 파일 찾기" });
+                else if (free < 0.15) f.Add(new Finding { Level = Level.Warn, Title = "시스템 드라이브 여유가 적어요", Detail = detail + ". 15~20% 넘게 비워 두면 PC가 쾌적해요", Action = "space", ActionText = "큰 파일 찾기" });
                 else f.Add(new Finding { Level = Level.Good, Title = "시스템 드라이브 여유가 충분해요", Detail = detail });
             }
             if (s.RamTotal > 0)
@@ -205,7 +205,7 @@ namespace FeatherClean.Core
             {
                 int on = startups.Count(x => x.Enabled && x.Kind != StartupKind.Service && x.Kind != StartupKind.Task);
                 int rec = startups.Count(x => x.Enabled && (x.Priority == 2 || x.Priority == 1));
-                if (rec > 0) f.Add(new Finding { Level = on >= 10 ? Level.Warn : Level.Info, Title = "PC를 켤 때 같이 뜨는 프로그램이 " + on + "개예요", Detail = "그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요. 언제든 다시 켤 수 있어요", Action = "startup", ActionText = "켜질 때 보기" });
+                if (rec > 0) f.Add(new Finding { Level = on >= 10 ? Level.Warn : Level.Info, Title = "PC를 켤 때 같이 뜨는 프로그램이 " + on + "개예요", Detail = "그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요. 언제든 다시 켤 수 있어요", Action = "startup", ActionText = "시작프로그램 보기" });
                 else f.Add(new Finding { Level = Level.Good, Title = "켜질 때 뜨는 프로그램이 잘 정리돼 있어요", Detail = "지금 켜져 있는 것은 " + on + "개예요" });
             }
             if (s.Uptime.TotalDays >= 7)

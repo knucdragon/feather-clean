@@ -156,16 +156,19 @@ namespace FeatherClean.Ui
         public static Border PriorityChip(int p, bool startup = false)
         {
             var text = startup ? Kb.StartupPriorityLabel(p) : Kb.AppPriorityLabel(p);
+            Border c;
             switch (p)
             {
-                case 1: return Chip(text, Theme.Danger, Theme.DangerSoft);
-                case 2: return Chip(text, Theme.Warn, Theme.WarnSoft);
-                case 3: return Chip(text, Theme.AccentDeep, Theme.AccentSoft);
-                case 4: return Chip(text, Theme.Violet, Theme.VioletSoft);
-                case 5: return Chip(text, Theme.Sub, Theme.Hover);
-                case 9: return Chip(text, Theme.Ok, Theme.OkSoft);
-                default: return Chip(text, Theme.Faint, Theme.Hover);
+                case 1: c = Chip(text, Theme.Danger, Theme.DangerSoft); break;
+                case 2: c = Chip(text, Theme.Warn, Theme.WarnSoft); break;
+                case 3: c = Chip(text, Theme.AccentDeep, Theme.AccentSoft); break;
+                case 4: c = Chip(text, Theme.Violet, Theme.VioletSoft); break;
+                case 5: c = Chip(text, Theme.Sub, Theme.Hover); break;
+                case 9: c = Chip(text, Theme.Ok, Theme.OkSoft); break;
+                default: c = Chip(text, Theme.Faint, Theme.Hover); break;
             }
+            c.ToolTip = startup ? Kb.StartupPriorityHelp(p) : Kb.AppPriorityHelp(p);
+            return c;
         }
 
         public static Border AdminChip() { return Chip("관리자", Theme.Sub, Theme.Hover, "key", 11); }
@@ -226,14 +229,30 @@ namespace FeatherClean.Ui
         }
 
         /// <summary>목록 한 줄 (마우스를 올리면 살짝 칠함)</summary>
-        public static Border Row(UIElement child, Action doubleClick = null, double pad = 12)
+        public static Border Row(UIElement child, Action doubleClick = null, double pad = 12, Action click = null)
         {
             var b = new Border { Child = child, Padding = new Thickness(pad, 10, pad, 10), CornerRadius = new CornerRadius(12), Background = Brushes.Transparent };
             b.MouseEnter += (s, e) => b.Background = Theme.B(Theme.Hover);
             b.MouseLeave += (s, e) => b.Background = Brushes.Transparent;
             if (doubleClick != null)
-                b.MouseLeftButtonDown += (s, e) => { if (e.ClickCount == 2) Safe(doubleClick); };
+                b.MouseLeftButtonDown += (s, e) => { if (e.ClickCount == 2 && !OnControl(e.OriginalSource as DependencyObject, b)) Safe(doubleClick); };
+            if (click != null)
+            {
+                // 줄 아무 곳이나 눌러도 고르기 (단추·체크 상자 위를 누른 것은 그 컨트롤이 처리)
+                b.Cursor = Cursors.Hand;
+                b.MouseLeftButtonUp += (s, e) => { if (!OnControl(e.OriginalSource as DependencyObject, b)) { e.Handled = true; Safe(click); } };
+            }
             return b;
+        }
+
+        private static bool OnControl(DependencyObject d, DependencyObject stop)
+        {
+            while (d != null && d != stop)
+            {
+                if (d is System.Windows.Controls.Primitives.ButtonBase || d is TextBox) return true;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return false;
         }
 
         public static Rectangle Divider(double margin = 8)

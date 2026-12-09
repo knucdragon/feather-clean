@@ -16,12 +16,12 @@ namespace FeatherClean.Pages
         public static void Run(MainWindow w)
         {
             var s = w.S;
-            var junk = (s.Junk ?? new List<JunkItem>()).Where(j => j.Safe && j.DefaultOn && j.HasAnything && !j.Blocked && (Env.IsAdmin || !j.NeedsAdmin)).ToList();
-            var starts = (s.Startups ?? new List<StartupItem>()).Where(x => x.Enabled && x.Priority == 2 && (Env.IsAdmin || !x.NeedsAdmin)).ToList();
-            var leftovers = (s.Startups ?? new List<StartupItem>()).Where(x => x.Priority == 1 && x.Missing && (Env.IsAdmin || !x.NeedsAdmin) && (x.Kind == StartupKind.Run || x.Kind == StartupKind.Folder)).ToList();
+            var junk = s.RecommendedJunk();
+            var starts = s.RecommendedStartups();
+            var leftovers = s.RecommendedLeftovers();
             if (junk.Count == 0 && starts.Count == 0 && leftovers.Count == 0)
             {
-                Ask.Info("정리할 게 거의 없어요", "안전한 청소 항목과 끄기 권장 시작프로그램이 없음. 프로그램 삭제는 '프로그램' 화면에서 직접 고르면 됨.", "m-cheer");
+                Ask.Info("정리할 게 거의 없어요", "안전하게 지울 임시 파일도, 꺼도 되는 시작프로그램도 없어요. 프로그램 삭제는 '설치된 프로그램' 화면에서 직접 골라 주세요.", "m-cheer");
                 return;
             }
 
@@ -32,16 +32,16 @@ namespace FeatherClean.Pages
             var list = new StackPanel();
             if (junk.Count > 0)
             {
-                list.Children.Add(Head("broom", "청소 " + junk.Count + "개 · " + Fmt.Size(junk.Sum(j => j.Size))));
+                list.Children.Add(Head("broom", "임시 파일·캐시 " + junk.Count + "가지 · " + Fmt.Size(junk.Sum(j => j.Size))));
                 foreach (var j in junk)
                 {
                     var jj = j;
-                    list.Children.Add(Line(j.Name, Fmt.Size(j.Size), j.Impact, v => pickJ[jj] = v));
+                    list.Children.Add(Line(j.Name, Fmt.Size(j.Size), j.Impact.TrimStart('⚠', ' '), v => pickJ[jj] = v));
                 }
             }
             if (starts.Count > 0)
             {
-                list.Children.Add(Head("rocket", "켜질 때 끄기 " + starts.Count + "개 — 언제든 다시 켤 수 있음"));
+                list.Children.Add(Head("rocket", "시작프로그램 끄기 " + starts.Count + "개 · 언제든 다시 켤 수 있어요"));
                 foreach (var x in starts)
                 {
                     var xx = x;
@@ -50,16 +50,16 @@ namespace FeatherClean.Pages
             }
             if (leftovers.Count > 0)
             {
-                list.Children.Add(Head("puzzle", "지운 프로그램의 시작 등록 잔재 " + leftovers.Count + "개"));
+                list.Children.Add(Head("puzzle", "지운 프로그램이 남긴 시작 등록 " + leftovers.Count + "개"));
                 foreach (var x in leftovers)
                 {
                     var xx = x;
-                    list.Children.Add(Line(x.Name, "잔재", "실행 파일이 없음", v => pickL[xx] = v));
+                    list.Children.Add(Line(x.Name, "잔재", "실행 파일이 없어서 지워도 괜찮아요.", v => pickL[xx] = v));
                 }
             }
             var sv = new ScrollViewer { Content = list, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             d.Body.Children.Add(sv);
-            var note = U.Sub("프로그램 삭제·휴지통 비우기·개발 도구 캐시처럼 판단이 필요한 것은 넣지 않음" + (Env.IsAdmin && Settings.RestorePointFirst ? " · 시작 전에 복원 지점을 만듦" : ""), 12.5, true);
+            var note = U.Sub("프로그램 삭제, 휴지통 비우기, 개발 도구 캐시처럼 직접 판단해야 하는 것은 넣지 않았어요." + (Env.IsAdmin && Settings.RestorePointFirst ? " 시작하기 전에 복원 지점을 만들어요." : ""), 12.5, true);
             note.Margin = new Thickness(0, 12, 0, 0);
             d.Body.Children.Add(note);
             d.AddButton("취소", "Pill", x => x.Close(false));
@@ -71,27 +71,27 @@ namespace FeatherClean.Pages
             var doL = pickL.Where(kv => kv.Value).Select(kv => kv.Key).ToList();
             Work.Run(w, "추천대로 정리하는 중", () =>
             {
-                if (Env.IsAdmin && Settings.RestorePointFirst) RestorePoint.Create("깃털 정리 — 추천대로 정리 전");
+                if (Env.IsAdmin && Settings.RestorePointFirst) RestorePoint.Create("깃털클리너 — 추천대로 정리 전");
                 long freed = 0;
                 foreach (var j in doJ)
                 {
                     var r = JunkCatalog.Clean(j, CancellationToken.None);
                     freed += r.Freed;
-                    History.Add(new HistoryEntry { Kind = "청소", Title = j.Name, Detail = r.Skipped > 0 ? "쓰는 중인 파일 " + r.Skipped + "개는 건너뜀" : "", Freed = r.Freed, ToRecycle = j.ToRecycle });
+                    History.Add(new HistoryEntry { Kind = "청소", Title = j.Name, Detail = r.Skipped > 0 ? "쓰는 중인 파일 " + r.Skipped + "개는 건너뛰었어요" : "", Freed = r.Freed, ToRecycle = j.ToRecycle });
                 }
                 int off = 0;
                 foreach (var x in doS)
                 {
                     var err = StartupScanner.SetEnabled(x, false);
-                    if (err == null) { off++; History.Add(new HistoryEntry { Kind = "켜질 때 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key }); }
+                    if (err == null) { off++; History.Add(new HistoryEntry { Kind = "시작프로그램 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key }); }
                 }
                 int del = 0;
-                foreach (var x in doL) if (StartupScanner.Delete(x) == null) { del++; History.Add(new HistoryEntry { Kind = "잔재 삭제", Title = x.Name, Detail = "시작 등록 잔재" }); }
+                foreach (var x in doL) if (StartupScanner.Delete(x) == null) { del++; History.Add(new HistoryEntry { Kind = "잔재 삭제", Title = x.Name, Detail = "시작 등록 잔재", ToRecycle = x.Kind == StartupKind.Folder }); }
                 var parts = new List<string>();
-                if (freed > 0) parts.Add(Fmt.Size(freed) + " 확보");
+                if (freed > 0) parts.Add(Fmt.Size(freed) + " 비움");
                 if (off > 0) parts.Add("시작프로그램 " + off + "개 끔");
-                if (del > 0) parts.Add("잔재 " + del + "개 삭제");
-                return parts.Count == 0 ? "정리할 것이 이미 없었어요" : "추천대로 정리함 — " + string.Join(" · ", parts);
+                if (del > 0) parts.Add("잔재 " + del + "개 지움");
+                return parts.Count == 0 ? "정리할 것이 이미 없었어요." : "추천대로 정리했어요. " + string.Join(" · ", parts);
             }, note2 =>
             {
                 w.S.LastNote = note2;
@@ -134,15 +134,17 @@ namespace FeatherClean.Pages
         public static void Run(MainWindow w, string text, Func<string> job, Action<string> done)
         {
             var d = new Dialog("hourglass", text, 360);
-            d.Body.Children.Add(U.M(U.Busy("잠시만요 — 창을 닫지 말아 주세요"), 0, 6, 0, 6));
+            d.Body.Children.Add(U.M(U.Busy("잠시만 기다려 주세요. 끝나면 이 창은 저절로 닫혀요."), 0, 6, 0, 6));
             string result = null;
+            bool finished = false;
+            d.Closing += (s, e) => { if (!finished) e.Cancel = true; }; // 일하는 중에는 닫히지 않게
             d.Loaded += (s, e) =>
             {
                 Task.Run(() =>
                 {
                     try { result = job(); }
                     catch (Exception ex) { Log.Write(text + " 실패: " + ex); result = "문제가 생겼어요: " + ex.Message; }
-                    d.Dispatcher.BeginInvoke(new Action(() => { try { d.Close(true); } catch { } }));
+                    d.Dispatcher.BeginInvoke(new Action(() => { finished = true; try { d.Close(true); } catch { } }));
                 });
             };
             d.ShowDialog();

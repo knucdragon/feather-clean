@@ -156,7 +156,7 @@ namespace FeatherClean.Core
         public static string Theme { get { return Get("theme", "auto"); } set { Set("theme", value); } }
         public static bool QuietUninstall { get { return Bool("quietUninstall", true); } set { Set("quietUninstall", value); } }
         public static bool RestorePointFirst { get { return Bool("restorePoint", true); } set { Set("restorePoint", value); } }
-        public static bool GroupStartup { get { return Bool("groupStartup", true); } set { Set("groupStartup", value); } }
+        public static bool GroupStartup { get { return Bool("groupStartup", false); } set { Set("groupStartup", value); } }
         public static bool SandboxCerts { get { return Bool("sandboxCerts", true); } set { Set("sandboxCerts", value); } }
     }
 
@@ -165,7 +165,7 @@ namespace FeatherClean.Core
     {
         public static string Create(string description)
         {
-            if (!Env.IsAdmin) return "관리자 권한이 필요함";
+            if (!Env.IsAdmin) return "관리자 권한이 필요해요";
             try
             {
                 using (var mc = new System.Management.ManagementClass(@"\\.\root\default", "SystemRestore", null))
@@ -177,7 +177,7 @@ namespace FeatherClean.Core
                     var r = mc.InvokeMethod("CreateRestorePoint", p, null);
                     var code = r == null ? 0u : Convert.ToUInt32(r["ReturnValue"]);
                     if (code == 0) return null;
-                    if (code == 1058) return "시스템 보호가 꺼져 있음 — '복원 지점 만들기' 설정에서 켜야 함";
+                    if (code == 1058) return "시스템 보호가 꺼져 있어요. 윈도의 '복원 지점 만들기' 설정에서 먼저 켜 주세요.";
                     return "만들지 못함 (코드 " + code + ")";
                 }
             }

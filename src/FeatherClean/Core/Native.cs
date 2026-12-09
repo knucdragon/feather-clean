@@ -174,14 +174,14 @@ namespace FeatherClean.Core
                 if (svc == IntPtr.Zero)
                 {
                     int e = Marshal.GetLastWin32Error();
-                    return e == 5 ? "관리자 권한이 필요함" : "서비스를 열 수 없음 (" + e + ")";
+                    return e == 5 ? "관리자 권한이 필요해요" : "서비스를 열 수 없음 (" + e + ")";
                 }
                 try
                 {
                     if (!ChangeServiceConfig(svc, SERVICE_NO_CHANGE, start, SERVICE_NO_CHANGE, null, null, IntPtr.Zero, null, null, null, null))
                     {
                         int e = Marshal.GetLastWin32Error();
-                        return e == 5 ? "관리자 권한이 필요함" : "바꾸지 못함 (" + e + ")";
+                        return e == 5 ? "관리자 권한이 필요해요" : "바꾸지 못함 (" + e + ")";
                     }
                     return null;
                 }

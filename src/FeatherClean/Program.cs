@@ -237,6 +237,7 @@ namespace FeatherClean
                         new Leftovers.Item { Path = @"C:\ProgramData\IPinside_LWS", Size = 12 * 1024 * 1024 },
                     });
                     Dlg(ud, "light-33-dialog-uninstall-done");
+                    state.LastNote = null;
                     Dlg(Ask.MakeConfirm("trash", "4개 프로그램을 지울까요?", null, apps.Select(a => a.Name + " — " + Fmt.Size(a.Size)).ToList(), "지우기", true,
                         "각 프로그램의 제거 프로그램을 차례로 실행함. 끝난 뒤 남은 폴더를 찾아 보여 줌"), "light-34-dialog-confirm");
                 }

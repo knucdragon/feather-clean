@@ -205,23 +205,23 @@ namespace FeatherClean.Core
             };
             foreach (var f in g.Files)
             {
-                if (pf.Any(p => AppPaths.IsUnder(f.Path, p))) { f.Advice = DupAdvice.Caution; f.Why = "프로그램 폴더 안 — 지우면 그 프로그램이 고장 날 수 있음"; }
+                if (pf.Any(p => AppPaths.IsUnder(f.Path, p))) { f.Advice = DupAdvice.Caution; f.Why = "프로그램 폴더 안에 있어요. 지우면 그 프로그램이 고장 날 수 있어요."; }
             }
             var keep = g.Files.Where(f => f.Advice != DupAdvice.Caution).OrderByDescending(score).ThenBy(f => f.Created).FirstOrDefault()
                        ?? g.Files.OrderBy(f => f.Created).First();
             foreach (var f in g.Files)
             {
-                if (f == keep) { f.Advice = DupAdvice.Keep; f.Why = "남길 파일 — 정리된 위치이거나 먼저 만든 원본"; f.Checked = false; continue; }
+                if (f == keep) { f.Advice = DupAdvice.Keep; f.Why = "남길 파일이에요. 정리된 곳에 있거나 먼저 만든 원본이에요."; f.Checked = false; continue; }
                 if (f.Advice == DupAdvice.Caution) { f.Checked = false; continue; }
                 bool otherDrive = !string.Equals(System.IO.Path.GetPathRoot(f.Path), System.IO.Path.GetPathRoot(keep.Path), StringComparison.OrdinalIgnoreCase);
                 bool backup = f.Path.IndexOf("backup", StringComparison.OrdinalIgnoreCase) >= 0 || f.Path.IndexOf("백업", StringComparison.Ordinal) >= 0;
-                if (otherDrive && backup) { f.Advice = DupAdvice.Backup; f.Why = "다른 드라이브의 백업 사본 — 남겨 둠"; f.Checked = false; continue; }
+                if (otherDrive && backup) { f.Advice = DupAdvice.Backup; f.Why = "다른 드라이브에 둔 백업이라 남겨 둬요."; f.Checked = false; continue; }
                 f.Advice = DupAdvice.Delete;
-                if (AppPaths.IsUnder(f.Path, downloads)) f.Why = "다운로드 폴더의 사본";
-                else if (AppPaths.IsUnder(f.Path, kakao)) f.Why = "카톡 받은 파일의 사본";
-                else if (AppPaths.IsUnder(f.Path, desktop)) f.Why = "바탕화면의 사본";
-                else if (CopyName.IsMatch(System.IO.Path.GetFileName(f.Path))) f.Why = "이름에 '(1)'·'복사본'이 붙은 사본";
-                else f.Why = "같은 내용의 사본";
+                if (AppPaths.IsUnder(f.Path, downloads)) f.Why = "다운로드 폴더에 있는 사본이에요.";
+                else if (AppPaths.IsUnder(f.Path, kakao)) f.Why = "카카오톡으로 받은 파일의 사본이에요.";
+                else if (AppPaths.IsUnder(f.Path, desktop)) f.Why = "바탕화면에 있는 사본이에요.";
+                else if (CopyName.IsMatch(System.IO.Path.GetFileName(f.Path))) f.Why = "이름에 '(1)'이나 '복사본'이 붙은 사본이에요.";
+                else f.Why = "내용이 똑같은 사본이에요.";
                 f.Checked = true;
             }
         }

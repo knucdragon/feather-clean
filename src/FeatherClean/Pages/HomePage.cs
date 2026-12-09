@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,40 +19,54 @@ namespace FeatherClean.Pages
         public override string Emoji { get { return "house"; } }
         public override string Label { get { return "홈"; } }
 
+        public override void Refresh() { S.ScanAll(); }
+
         public override FrameworkElement Build()
         {
             bool busy = S.ScanningApps || S.ScanningStartup || S.ScanningJunk || S.ScanningRunning;
             var head = U.PageHead(busy ? "m-search" : "m-happy",
                 busy ? "PC를 살펴보는 중이에요" : "PC를 살펴봤어요",
-                busy ? "프로그램·켜질 때·임시 파일을 차례로 확인함 — 끝나는 대로 아래 칸이 채워짐" : "점수 대신 숫자로 보여 드림. 누르면 해당 화면으로 감",
-                U.GlyphBtn(Emo.GRefresh, () => { S.ScanAll(); }, "다시 살펴보기"));
+                busy ? "프로그램, 시작프로그램, 임시 파일을 차례로 확인해요. 끝나는 대로 아래 칸이 채워져요."
+                     : "점수 대신 숫자로 보여 드려요. 칸을 누르면 자세히 볼 수 있어요.",
+                U.GlyphBtn(Emo.GRefresh, () => { S.ScanAll(); }, "다시 살펴보기 (F5)"));
 
             var body = new StackPanel();
             if (!string.IsNullOrEmpty(S.LastNote))
                 body.Children.Add(U.Banner("party", S.LastNote, Theme.Ok, Theme.OkSoft, U.Btn("닫기", () => { S.LastNote = null; W.Render(); }, "Ghost")));
 
-            // 요약 카드 4장
+            // 요약 카드 4장 — 큰 숫자는 모두 '할 수 있는 일'의 양
+            var junk = S.RecommendedJunk();
+            var starts = S.RecommendedStartups();
             var grid = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 0, -6, 0) };
-            grid.Children.Add(Stat("broom", "청소", S.ScanningJunk ? null : Fmt.Size(S.JunkAll), "정리하면 확보되는 공간", "clean"));
-            grid.Children.Add(Stat("package", "프로그램", S.ScanningApps ? null : S.AppsRemovable + "개",
-                S.SecurityModules > 0 ? "지워도 되는 프로그램 · 은행 보안 " + S.SecurityModules + "개" : "지워도 되는 프로그램", "apps"));
-            grid.Children.Add(Stat("rocket", "켜질 때", S.ScanningStartup ? null : S.StartupOn + "개", "켜짐 · 끄기 권장 " + S.StartupRecommended + "개", "startup"));
+            grid.Children.Add(Stat("broom", "비울 수 있는 공간", S.ScanningJunk || S.Junk == null ? null : Fmt.Size(junk.Sum(j => j.Size)),
+                "임시 파일·캐시 " + junk.Count + "가지", "clean"));
+            grid.Children.Add(Stat("rocket", "꺼도 되는 시작프로그램", S.ScanningStartup || S.Startups == null ? null : S.StartupRecommended + "개",
+                "PC를 켤 때 " + S.StartupOn + "개가 같이 떠요", "startup"));
             var ram = S.Info == null ? null : Fmt.Size(S.Info.RamTotal - S.Info.RamFree);
-            var top = S.Running == null ? null : S.Running.OrderByDescending(r => r.Memory).FirstOrDefault();
-            grid.Children.Add(Stat("memory", "떠 있는 프로그램", S.ScanningRunning || S.Running == null ? null : S.Running.Count + "개",
-                ram == null ? "메모리 사용량" : "메모리 " + ram + (top != null ? " · 가장 큼 " + top.Name : ""), "running"));
+            grid.Children.Add(Stat("memory", "뒤에서 도는 프로그램", S.ScanningRunning || S.Running == null ? null : S.BackgroundCount + "개",
+                ram == null ? "창 없이 떠 있는 것" : "메모리 " + ram + " 쓰는 중", "running"));
+            grid.Children.Add(Stat("package", "지워도 되는 프로그램", S.ScanningApps || S.Apps == null ? null : S.AppsRemovable + "개",
+                S.SecurityModules > 0 ? "은행·공공 보안 " + S.SecurityModules + "개 포함" : "광고·중복 프로그램 등", "apps"));
             body.Children.Add(grid);
 
-            // 추천대로 한 번에 정리
+            // 추천대로 한 번에 정리 — 무엇을 하는지 숫자로 먼저 보여 줌
             var cta = Columns(Auto, Star(), Auto);
             var ctaImg = Emo.Img("sparkles", 44);
             ctaImg.Margin = new Thickness(0, 0, 16, 0);
             cta.Children.Add(ctaImg);
+            bool hasJunk = junk.Count > 0, hasStart = starts.Count > 0;
+            string what = hasJunk && hasStart ? Fmt.Size(junk.Sum(j => j.Size)) + "를 비우고 시작프로그램 " + starts.Count + "개를 꺼요"
+                : hasJunk ? Fmt.Size(junk.Sum(j => j.Size)) + "를 비워요"
+                : hasStart ? "시작프로그램 " + starts.Count + "개를 꺼요" : null;
+            var planText = busy ? "다 살펴본 뒤에 정리할 목록을 보여 드려요."
+                : what == null ? "지금은 안전하게 정리할 것이 거의 없어요."
+                : what + ". 정리하기 전에 목록을 먼저 보여 드려요.";
             var ctaText = U.V(U.TitleText("추천대로 한 번에 정리", 18),
-                U.M(U.Sub("안전한 청소 항목과 '끄기 권장' 시작프로그램만 골라 목록을 먼저 보여 줌 — 개인 파일은 휴지통으로, 끈 것은 다시 켤 수 있음", 13, true), 0, 4, 0, 0));
+                U.M(U.Sub(planText, 13, true), 0, 4, 0, 0),
+                U.M(U.Sub("개인 파일은 휴지통으로 보내고, 끈 시작프로그램은 언제든 다시 켤 수 있어요. 프로그램 삭제는 넣지 않아요.", 12, true), 0, 2, 0, 0));
             cta.Children.Add(At(ctaText, 1));
             var go = U.Btn("목록 보고 정리하기", () => Recommend.Run(W), "Primary");
-            go.IsEnabled = !busy;
+            go.IsEnabled = !busy && what != null;
             go.VerticalAlignment = VerticalAlignment.Center;
             go.Margin = new Thickness(16, 0, 0, 0);
             cta.Children.Add(At(go, 2));
@@ -61,7 +76,7 @@ namespace FeatherClean.Pages
             ctaCard.BorderBrush = Theme.B(Theme.AccentSoft);
             body.Children.Add(ctaCard);
 
-            // 아래: 진단(왼쪽) + PC 정보(오른쪽)
+            // 아래: 느려지는 이유(왼쪽) + PC 정보(오른쪽)
             var bottom = Columns(Star(1.15), Px(16), Star(1));
             bottom.Margin = new Thickness(0, 14, 0, 0);
             bottom.Children.Add(FindingsCard());
@@ -71,9 +86,9 @@ namespace FeatherClean.Pages
             // 도구
             body.Children.Add(GroupHead("도구"));
             var tools = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
-            tools.Children.Add(Tool("bank", "샌드박스에서 은행·공공 사이트", "보안 프로그램을 PC에 깔지 않고 씀", () => SandboxDialog.Open(W)));
-            tools.Children.Add(Tool("pages", "중복 파일 찾기", "같은 내용의 사본을 찾아 휴지통으로", () => { SpacePage.Tab = 2; W.Navigate("space"); }));
-            tools.Children.Add(Tool("chart", "큰 파일·폴더 보기", "무엇이 공간을 차지하는지", () => { SpacePage.Tab = 0; W.Navigate("space"); }));
+            tools.Children.Add(Tool("bank", "은행·공공 사이트를 샌드박스에서", "보안 프로그램을 PC에 깔지 않고 써요", () => SandboxDialog.Open(W)));
+            tools.Children.Add(Tool("pages", "중복 파일 찾기", "같은 내용의 사본을 찾아 휴지통으로 보내요", () => { SpacePage.Tab = 2; W.Navigate("space"); }));
+            tools.Children.Add(Tool("chart", "큰 파일·폴더 찾기", "무엇이 공간을 차지하는지 보여 드려요", () => { SpacePage.Tab = 0; W.Navigate("space"); }));
             body.Children.Add(tools);
 
             return Frame(head, body);
@@ -121,7 +136,7 @@ namespace FeatherClean.Pages
         private FrameworkElement FindingsCard()
         {
             var v = new StackPanel();
-            v.Children.Add(U.H(Emo.Img("snail", 22), U.M(U.Bold("느려지는 이유", 15), 8, 0, 0, 0)));
+            v.Children.Add(U.H(Emo.Img("snail", 22), U.M(U.Bold("PC 상태", 15), 8, 0, 0, 0)));
             var list = S.Findings();
             if (list.Count == 0) v.Children.Add(U.M(U.Busy("확인 중"), 0, 12, 0, 0));
             foreach (var f in list)
@@ -171,7 +186,7 @@ namespace FeatherClean.Pages
             line("메모리", Fmt.Size(i.RamTotal) + " · 사용 " + i.RamLoad + "%");
             line("그래픽", i.Gpu);
             line("메인보드", i.Board);
-            line("가동 시간", Fmt.Duration(i.Uptime));
+            line("켜 둔 시간", Fmt.Duration(i.Uptime));
             line("전원", i.PowerPlan);
             foreach (var d in i.Drives)
             {

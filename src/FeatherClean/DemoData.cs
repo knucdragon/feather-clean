@@ -269,8 +269,8 @@ namespace FeatherClean
             History.Add(new HistoryEntry { Time = y.AddHours(-2), Kind = "청소", Title = "카카오톡 임시 파일", Freed = 1340 * MB });
             History.Add(new HistoryEntry { Time = y.AddHours(-1), Kind = "프로그램 삭제", Title = "알툴바", Detail = "ESTsoft Corp. · v3.6.0", Freed = 18 * MB });
             History.Add(new HistoryEntry { Time = y.AddHours(-1), Kind = "남은 폴더", Title = "ALToolbar", Detail = @"C:\Program Files (x86)\ESTsoft\ALToolbar", Freed = 6 * MB, ToRecycle = true });
-            History.Add(new HistoryEntry { Time = DateTime.Now.AddMinutes(-40), Kind = "켜질 때 끄기", Title = "Spotify", Detail = "시작프로그램", Undo = UndoKind.StartupOn, UndoData = "Run:HKCU:Spotify" });
-            History.Add(new HistoryEntry { Time = DateTime.Now.AddMinutes(-38), Kind = "켜질 때 끄기", Title = "Microsoft Edge 미리 실행", Detail = "시작프로그램", Undo = UndoKind.StartupOn, UndoData = "x", Undone = true });
+            History.Add(new HistoryEntry { Time = DateTime.Now.AddMinutes(-40), Kind = "시작프로그램 끄기", Title = "Spotify", Detail = "시작프로그램", Undo = UndoKind.StartupOn, UndoData = "Run:HKCU:Spotify" });
+            History.Add(new HistoryEntry { Time = DateTime.Now.AddMinutes(-38), Kind = "시작프로그램 끄기", Title = "Microsoft Edge 미리 실행", Detail = "시작프로그램", Undo = UndoKind.StartupOn, UndoData = "x", Undone = true });
             History.Add(new HistoryEntry { Time = DateTime.Now.AddMinutes(-12), Kind = "중복 파일", Title = "사본 4개", Freed = 1580 * MB, ToRecycle = true });
         }
     }

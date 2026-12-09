@@ -347,7 +347,7 @@ namespace FeatherClean.Core
                     case StartupKind.StoreApp:
                         using (var k = Registry.CurrentUser.OpenSubKey(StoreTasks + "\\" + it.ValueName, true))
                         {
-                            if (k == null) return "항목을 찾지 못함";
+                            if (k == null) return "항목을 찾지 못했어요.";
                             k.SetValue("State", enabled ? 2 : 1, RegistryValueKind.DWord);
                         }
                         break;
@@ -363,8 +363,8 @@ namespace FeatherClean.Core
                 it.Enabled = enabled;
                 return null;
             }
-            catch (UnauthorizedAccessException) { return "관리자 권한이 필요함"; }
-            catch (System.Security.SecurityException) { return "관리자 권한이 필요함"; }
+            catch (UnauthorizedAccessException) { return "관리자 권한이 필요해요"; }
+            catch (System.Security.SecurityException) { return "관리자 권한이 필요해요"; }
             catch (Exception ex) { return ex.Message; }
         }
 
@@ -382,7 +382,7 @@ namespace FeatherClean.Core
                         RemoveApproved(it.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, it.Machine ? (it.Wow64 ? "Run32" : "Run") : "Run", it.ValueName);
                         return null;
                     case StartupKind.Folder:
-                        if (!Files.ToRecycleBin(new[] { it.Location })) return "휴지통으로 옮기지 못함";
+                        if (!Files.ToRecycleBin(new[] { it.Location })) return "휴지통으로 옮기지 못했어요.";
                         RemoveApproved(it.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, "StartupFolder", it.ValueName);
                         return null;
                     case StartupKind.Task:
@@ -391,8 +391,8 @@ namespace FeatherClean.Core
                         return SetEnabled(it, false);
                 }
             }
-            catch (UnauthorizedAccessException) { return "관리자 권한이 필요함"; }
-            catch (System.Security.SecurityException) { return "관리자 권한이 필요함"; }
+            catch (UnauthorizedAccessException) { return "관리자 권한이 필요해요"; }
+            catch (System.Security.SecurityException) { return "관리자 권한이 필요해요"; }
             catch (Exception ex) { return ex.Message; }
         }
 
@@ -512,8 +512,8 @@ namespace FeatherClean.Core
                 task.Enabled = enabled;
                 return null;
             }
-            catch (UnauthorizedAccessException) { return "관리자 권한이 필요함"; }
-            catch (Exception ex) { return ex.HResult == unchecked((int)0x80070005) ? "관리자 권한이 필요함" : ex.Message; }
+            catch (UnauthorizedAccessException) { return "관리자 권한이 필요해요"; }
+            catch (Exception ex) { return ex.HResult == unchecked((int)0x80070005) ? "관리자 권한이 필요해요" : ex.Message; }
             finally { if (svc != null) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(svc); }
         }
 
@@ -530,8 +530,8 @@ namespace FeatherClean.Core
                 folder.DeleteTask(path.Substring(cut + 1), 0);
                 return null;
             }
-            catch (UnauthorizedAccessException) { return "관리자 권한이 필요함"; }
-            catch (Exception ex) { return ex.HResult == unchecked((int)0x80070005) ? "관리자 권한이 필요함" : ex.Message; }
+            catch (UnauthorizedAccessException) { return "관리자 권한이 필요해요"; }
+            catch (Exception ex) { return ex.HResult == unchecked((int)0x80070005) ? "관리자 권한이 필요해요" : ex.Message; }
             finally { if (svc != null) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(svc); }
         }
     }

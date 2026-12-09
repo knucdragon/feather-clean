@@ -215,8 +215,8 @@ namespace FeatherClean.Core
                 }
                 return null;
             }
-            catch (UnauthorizedAccessException) { return "관리자 권한이 필요함"; }
-            catch (System.Security.SecurityException) { return "관리자 권한이 필요함"; }
+            catch (UnauthorizedAccessException) { return "관리자 권한이 필요해요"; }
+            catch (System.Security.SecurityException) { return "관리자 권한이 필요해요"; }
             catch (Exception ex) { return ex.Message; }
         }
     }

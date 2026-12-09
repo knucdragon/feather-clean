@@ -49,7 +49,28 @@ namespace FeatherClean.Ui
 
         public long JunkTotal { get { return Junk == null ? 0 : Junk.Where(j => j.Checked && !j.Blocked).Sum(j => j.Size); } }
         public long JunkAll { get { return Junk == null ? 0 : Junk.Where(j => !j.Blocked).Sum(j => j.Size); } }
-        public int StartupRecommended { get { return Startups == null ? 0 : Startups.Count(s => s.Enabled && (s.Priority == 2 || s.Priority == 1)); } }
+        public int StartupRecommended { get { return Startups == null ? 0 : Startups.Count(s => s.Enabled && s.Priority == 2); } }
+        public int StartupLeftovers { get { return Startups == null ? 0 : Startups.Count(s => s.Priority == 1); } }
+        public int BackgroundCount { get { return Running == null ? 0 : Running.Count(g => g.Background); } }
+
+        /// <summary>'추천대로 한 번에 정리'에 넣는 것 — 홈 화면 숫자와 실제 정리 목록이 같도록 한곳에서 정함</summary>
+        public List<JunkItem> RecommendedJunk()
+        {
+            if (Junk == null) return new List<JunkItem>();
+            return Junk.Where(j => j.Safe && j.DefaultOn && j.HasAnything && !j.Blocked && (Env.IsAdmin || !j.NeedsAdmin)).ToList();
+        }
+
+        public List<StartupItem> RecommendedStartups()
+        {
+            if (Startups == null) return new List<StartupItem>();
+            return Startups.Where(x => x.Enabled && x.Priority == 2 && (Env.IsAdmin || !x.NeedsAdmin)).ToList();
+        }
+
+        public List<StartupItem> RecommendedLeftovers()
+        {
+            if (Startups == null) return new List<StartupItem>();
+            return Startups.Where(x => x.Priority == 1 && x.Missing && (Env.IsAdmin || !x.NeedsAdmin) && (x.Kind == StartupKind.Run || x.Kind == StartupKind.Folder)).ToList();
+        }
         public int StartupOn { get { return Startups == null ? 0 : Startups.Count(s => s.Enabled && s.Kind != StartupKind.Service && s.Kind != StartupKind.Task); } }
         public int AppsRemovable { get { return Apps == null ? 0 : Apps.Count(a => a.Priority == 1 || a.Priority == 2); } }
         public int SecurityModules { get { return Apps == null ? 0 : Apps.Count(a => a.IsSecurityModule); } }

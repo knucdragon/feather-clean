@@ -60,9 +60,9 @@ namespace FeatherClean.Core
             switch (s)
             {
                 case SandboxState.Ready: return "준비됨";
-                case SandboxState.HomeEdition: return "윈도 Home 에디션은 윈도 샌드박스를 지원하지 않음 (Pro·Enterprise·Education만 가능)";
-                case SandboxState.FeatureOff: return "윈도 샌드박스 기능이 꺼져 있음 — '기능 켜기'에서 Windows Sandbox를 체크하고 재시작";
-                default: return "윈도에서만 쓸 수 있음";
+                case SandboxState.HomeEdition: return "윈도 Home 에디션에는 윈도 샌드박스가 없어요. Pro·Enterprise·Education에서만 쓸 수 있어요.";
+                case SandboxState.FeatureOff: return "윈도 샌드박스 기능이 꺼져 있어요. '윈도 기능 켜기'에서 Windows Sandbox를 체크하고 PC를 다시 시작해 주세요.";
+                default: return "윈도에서만 쓸 수 있어요.";
             }
         }
 
@@ -72,11 +72,11 @@ namespace FeatherClean.Core
         /// <summary>샌드박스 설정 파일(.wsb)을 만들어 실행. 실패하면 이유</summary>
         public static string Launch(string url, bool withCerts)
         {
-            if (string.IsNullOrWhiteSpace(url)) return "주소가 비어 있음";
+            if (string.IsNullOrWhiteSpace(url)) return "주소를 입력해 주세요.";
             url = url.Trim();
             if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) url = "https://" + url;
             Uri u;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "https" && u.Scheme != "http")) return "주소 형식이 맞지 않음";
+            if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "https" && u.Scheme != "http")) return "주소 형식이 맞지 않아요.";
             // 따옴표 안이라 & 등은 그대로 두고, 배치 파일에서 특별한 % 만 두 번 씀 (AbsoluteUri는 따옴표를 %22로 바꿔 줌)
             url = u.AbsoluteUri.Replace("%", "%%");
             try
@@ -101,7 +101,7 @@ namespace FeatherClean.Core
                 wsb.AppendLine("  </MappedFolders>");
                 wsb.AppendLine("  <LogonCommand><Command>C:\\FeatherSandbox\\start.cmd</Command></LogonCommand>");
                 wsb.AppendLine("</Configuration>");
-                var wsbPath = Path.Combine(dir, "깃털 정리 샌드박스.wsb");
+                var wsbPath = Path.Combine(dir, "깃털클리너 샌드박스.wsb");
                 File.WriteAllText(wsbPath, wsb.ToString(), new UTF8Encoding(false));
                 Process.Start(new ProcessStartInfo(ExePath, "\"" + wsbPath + "\"") { UseShellExecute = true });
                 return null;
