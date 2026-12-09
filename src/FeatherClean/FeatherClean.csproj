@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 깃털 정리 — .NET Framework 4.8 (윈도 10·11에 기본으로 들어 있어 따로 설치할 것이 없음) · XAML 파일 없이 코드로 화면을 만듦 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>FeatherClean</AssemblyName>
+    <RootNamespace>FeatherClean</RootNamespace>
+    <StartupObject>FeatherClean.Program</StartupObject>
+    <ApplicationIcon>..\..\res\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>0.1.0</Version>
+    <Product>깃털 정리</Product>
+    <Company>깃털x</Company>
+    <AssemblyTitle>깃털 정리</AssemblyTitle>
+    <Description>광고 없는 PC 정리 — 청소·프로그램 삭제·켜질 때·떠 있는 프로그램·공간·중복 파일</Description>
+    <Copyright>깃털x</Copyright>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\res\fonts\*.ttf" Link="res\fonts\%(Filename)%(Extension)" />
+    <Resource Include="..\..\res\emoji\*.png" Link="res\emoji\%(Filename)%(Extension)" />
+    <Resource Include="..\..\res\mascot\*.png" Link="res\mascot\%(Filename)%(Extension)" />
+    <Resource Include="..\..\res\app.ico" Link="res\app.ico" />
+    <Resource Include="..\..\res\icon-128.png" Link="res\icon-128.png" />
+  </ItemGroup>
+</Project>

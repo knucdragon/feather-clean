@@ -1,0 +1,105 @@
+name: 빌드·화면 점검·설치 파일
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ "README.md", "tools/**", ".github/workflows/refs.yml", ".github/workflows/ping.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 버전 정하기
+        id: ver
+        shell: pwsh
+        run: |
+          $n = [int]$env:GITHUB_RUN_NUMBER
+          $v = "0.1.$($n - 1)"
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: 빌드 (.NET Framework 4.8)
+        shell: pwsh
+        run: |
+          msbuild src/FeatherClean/FeatherClean.csproj -restore -p:Configuration=Release -p:Version=${{ steps.ver.outputs.version }} -p:OutDir=$PWD\publish\ -v:minimal -nologo
+          if ($LASTEXITCODE -ne 0) { throw "빌드 실패" }
+          Get-ChildItem publish | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: 화면 점검 (시험 자료로 모든 화면을 그림으로 저장 + 이 PC 읽기 검사)
+        id: smoke
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $out = "$PWD\smoke"
+          $p = Start-Process -FilePath publish\FeatherClean.exe -ArgumentList "/smoke", "`"$out`"" -PassThru
+          $done = $p.WaitForExit(300000)
+          if (-not $done) { $p.Kill() }
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          Get-Content "$out\smoke.log" -Encoding utf8 -ErrorAction SilentlyContinue
+          Get-Content "$out\app-log.txt" -Encoding utf8 -ErrorAction SilentlyContinue
+          if (-not $done) { throw "화면 점검이 5분 안에 끝나지 않음" }
+          if ($p.ExitCode -ne 0) { throw "화면 점검 실패 (코드 $($p.ExitCode))" }
+
+      - name: 화면 점검 결과를 smoke 브랜치에 올림
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path smoke)) { exit 0 }
+          Remove-Item smoke\data, smoke\dup-test -Recurse -Force -ErrorAction SilentlyContinue
+          Set-Location smoke
+          git init -q -b smoke
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "화면 점검 ${{ steps.ver.outputs.version }} (${{ github.sha }})"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" smoke
+
+      - name: MSI 만들기 (WiX)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          New-Item -ItemType Directory -Force dist | Out-Null
+          wix build installer/FeatherClean.wxs -arch x64 `
+            -d Version=${{ steps.ver.outputs.version }} -d SrcDir=$PWD -d BinDir=$PWD/publish `
+            -o "dist/FeatherClean-${{ steps.ver.outputs.version }}.msi"
+          if ($LASTEXITCODE -ne 0) { throw "MSI 만들기 실패" }
+          Get-ChildItem dist | Select-Object Name, Length
+
+      - name: 결과물 올리기
+        uses: actions/upload-artifact@v4
+        with:
+          name: FeatherClean-${{ steps.ver.outputs.version }}
+          path: dist/*.msi
+
+      - name: 설치 파일을 dist 브랜치에 올림 (화면 점검을 통과한 것만)
+        if: steps.smoke.outcome == 'success'
+        shell: pwsh
+        run: |
+          Set-Location dist
+          git init -q -b dist
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "깃털 정리 ${{ steps.ver.outputs.version }} (${{ github.sha }})"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dist
+
+      - name: 릴리스로 올리기 (화면 점검을 통과한 것만)
+        if: steps.smoke.outcome == 'success'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          gh release create "v$v" dist/*.msi --title "깃털 정리 $v" --notes "자동 빌드 · 화면 점검 통과" --prerelease

@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using FeatherClean.Core;
+using FeatherClean.Ui;
+
+namespace FeatherClean.Pages
+{
+    /// <summary>청소 — 항목별 크기·지우면 생기는 일을 보고 고름. 캐시는 바로 지우고 개인 파일 쪽은 휴지통으로</summary>
+    public sealed class CleanPage : PageBase
+    {
+        private readonly HashSet<string> _open = new HashSet<string>();
+        private static readonly string[] Groups = { "윈도", "브라우저", "앱과 그래픽", "개발 도구", "설치 잔재", "다운로드" };
+
+        public CleanPage(MainWindow w) : base(w) { }
+        public override string Id { get { return "clean"; } }
+        public override string Emoji { get { return "broom"; } }
+        public override string Label { get { return "청소"; } }
+        public override string Badge { get { return S.Junk == null || S.JunkAll < 100L * 1024 * 1024 ? null : Fmt.Size(S.JunkAll); } }
+
+        public override FrameworkElement Build()
+        {
+            var head = U.PageHead("broom", "청소", "임시 파일·캐시는 바로 지우고, 설치 잔재·다운로드 파일은 휴지통으로 보냄. 로그인·쿠키·방문 기록은 건드리지 않음",
+                U.GlyphBtn(Emo.GRefresh, () => S.RescanJunk(), "다시 검사"));
+            if (S.Junk == null || S.ScanningJunk)
+                return Frame(head, U.Empty("m-search", "어디에 쌓였는지 재는 중이에요", "윈도·브라우저·앱 캐시와 설치 잔재를 확인함"));
+
+            var body = new StackPanel();
+            if (!Env.IsAdmin && S.Junk.Any(j => j.Blocked))
+                body.Children.Add(U.Banner("key", "관리자 권한이 있어야 크기를 잴 수 있는 항목 " + S.Junk.Count(j => j.Blocked) + "개가 있어요 (윈도 업데이트 파일 등)", Theme.Sub, Theme.Hover,
+                    U.Btn("관리자 권한으로 열기", () => W.NeedAdmin("윈도 시스템 파일 정리"), "Soft")));
+
+            var clean = new List<JunkItem>();
+            foreach (var g in Groups)
+            {
+                var items = S.Junk.Where(j => j.Group == g && (j.HasAnything || j.Blocked)).ToList();
+                clean.AddRange(S.Junk.Where(j => j.Group == g && !j.HasAnything && !j.Blocked));
+                if (items.Count == 0) continue;
+                body.Children.Add(GroupHead(g, Fmt.Size(items.Sum(i => i.Size))));
+                var card = new StackPanel();
+                foreach (var j in items.OrderByDescending(x => x.Size)) card.Children.Add(Item(j));
+                body.Children.Add(U.Card(card, 6));
+            }
+            if (clean.Count > 0)
+            {
+                var t = U.Sub("깨끗한 항목 " + clean.Count + "개: " + string.Join(", ", clean.Select(c => c.Name)), 12, true);
+                t.Margin = new Thickness(4, 16, 0, 0);
+                body.Children.Add(t);
+            }
+
+            var picked = S.Junk.Where(j => j.Checked && !j.Blocked).ToList();
+            long total = picked.Sum(Size);
+            var left = U.V(U.T("선택 " + picked.Count + "개 · " + Fmt.Size(total), 15, FontWeights.Bold), U.Sub("쓰는 중인 파일은 건너뜀 · 정리 내역은 '기록'에 남음", 12));
+            var go = U.Btn("청소하기", Clean, "Primary", "broom");
+            go.IsEnabled = picked.Count > 0;
+            return Frame(head, body, Footer(left, go));
+        }
+
+        private static long Size(JunkItem j)
+        {
+            if (j.Mode == JunkMode.OldInstallers && j.FileList != null) return j.FileList.Where(f => f.Checked).Sum(f => f.Size);
+            return j.Size;
+        }
+
+        private FrameworkElement Item(JunkItem j)
+        {
+            var g = Columns(Px(34), Px(40), Star(), Auto, Px(36));
+            var c = U.Check(j.Checked && !j.Blocked, v => { j.Checked = v; W.Render(); });
+            c.IsEnabled = !j.Blocked;
+            g.Children.Add(c);
+            g.Children.Add(At(Emo.Img(j.Emoji, 26), 1));
+            var title = U.H(U.T(j.Name, 14, FontWeights.SemiBold), j.NeedsAdmin ? U.M(U.AdminChip(), 8, 0, 0, 0) : null, j.ToRecycle ? U.M(U.Chip("휴지통으로", Theme.Sub, Theme.Hover, "recycle", 11), 8, 0, 0, 0) : null);
+            var text = U.V(title, U.M(U.Sub(j.Blocked ? "관리자 권한으로 열면 크기를 재고 정리할 수 있음" : j.Desc + " — " + j.Impact, 12.5, true), 0, 3, 0, 0));
+            g.Children.Add(At(text, 2));
+            var size = U.T(j.Blocked ? "—" : Fmt.Size(Size(j)), 14, FontWeights.Bold, Theme.B(j.Size > 1024L * 1024 * 1024 ? Theme.AccentDeep : Theme.Ink));
+            size.Margin = new Thickness(12, 0, 6, 0);
+            g.Children.Add(At(size, 3));
+            bool open = _open.Contains(j.Id);
+            var more = U.GlyphBtn(open ? Emo.GChevronDown : Emo.GChevronRight, () => { if (!_open.Remove(j.Id)) _open.Add(j.Id); W.Render(); }, "자세히", 30);
+            g.Children.Add(At(more, 4));
+            var box = new StackPanel();
+            box.Children.Add(g);
+            if (open) box.Children.Add(Detail(j));
+            return U.Row(box, null, 12);
+        }
+
+        private FrameworkElement Detail(JunkItem j)
+        {
+            var p = new StackPanel { Margin = new Thickness(74, 8, 40, 4) };
+            if (j.Mode == JunkMode.OldInstallers && j.FileList != null)
+            {
+                if (j.FileList.Count == 0) p.Children.Add(U.Sub("30일 넘은 설치 파일이 없음", 12.5));
+                foreach (var f in j.FileList.Take(200))
+                {
+                    var ff = f;
+                    var row = Columns(Px(30), Star(), Auto, Auto);
+                    row.Margin = new Thickness(0, 3, 0, 3);
+                    row.Children.Add(U.Check(f.Checked, x => { ff.Checked = x; W.Render(); }));
+                    row.Children.Add(At(U.T(Path.GetFileName(f.Path), 12.5), 1));
+                    row.Children.Add(At(U.M(U.Sub(Fmt.Ago(f.Modified), 12), 12, 0, 0, 0), 2));
+                    row.Children.Add(At(U.M(U.T(Fmt.Size(f.Size), 12.5, FontWeights.SemiBold), 12, 0, 0, 0), 3));
+                    p.Children.Add(row);
+                }
+                return p;
+            }
+            var paths = j.FoundPaths.Count > 0 ? j.FoundPaths : j.Paths.ToList();
+            foreach (var path in paths.Take(12))
+            {
+                var pp = path;
+                var row = Columns(Star(), Auto);
+                row.Margin = new Thickness(0, 2, 0, 2);
+                row.Children.Add(U.Sub(path, 12));
+                var b = U.Btn("열기", () => Shell.ShowInExplorer(pp), "Ghost");
+                b.FontSize = 11.5;
+                row.Children.Add(At(b, 1));
+                p.Children.Add(row);
+            }
+            if (j.Count > 0) p.Children.Add(U.M(U.Sub("파일 " + Fmt.Count(j.Count) + "개", 12), 0, 4, 0, 0));
+            return p;
+        }
+
+        private void Clean()
+        {
+            var picked = S.Junk.Where(j => j.Checked && !j.Blocked).ToList();
+            if (picked.Count == 0) return;
+            if (picked.Any(j => j.NeedsAdmin) && !Env.IsAdmin)
+            {
+                picked = picked.Where(j => !j.NeedsAdmin).ToList();
+                if (picked.Count == 0) { W.NeedAdmin("윈도 시스템 파일 정리"); return; }
+            }
+            var items = picked.Select(j => j.Name + " — " + Fmt.Size(Size(j)) + (j.ToRecycle ? " (휴지통으로)" : "")).ToList();
+            bool recycleBin = picked.Any(j => j.Mode == JunkMode.RecycleBin);
+            if (!Ask.Confirm("broom", "고른 항목을 정리할까요?", "합계 " + Fmt.Size(picked.Sum(Size)) + " — 쓰는 중인 파일은 건너뜀", items, "청소하기", recycleBin,
+                recycleBin ? "휴지통을 비우면 그 안의 파일은 되살릴 수 없음" : "캐시·임시 파일은 바로 지우고, 휴지통 표시가 있는 항목은 휴지통에서 되살릴 수 있음")) return;
+            Work.Run(W, "청소하는 중", () =>
+            {
+                long freed = 0; int skipped = 0;
+                foreach (var j in picked)
+                {
+                    var r = JunkCatalog.Clean(j, CancellationToken.None);
+                    freed += r.Freed; skipped += r.Skipped;
+                    History.Add(new HistoryEntry { Kind = "청소", Title = j.Name, Detail = r.Skipped > 0 ? "쓰는 중인 파일 " + r.Skipped + "개는 건너뜀" : "", Freed = r.Freed, ToRecycle = j.ToRecycle });
+                }
+                return Fmt.Size(freed) + " 확보" + (skipped > 0 ? " · 쓰는 중인 파일 " + Fmt.Count(skipped) + "개는 건너뜀 (브라우저를 닫고 다시 하면 더 지워짐)" : "");
+            }, note =>
+            {
+                S.LastNote = "청소 끝 — " + note;
+                S.RescanJunk();
+                Ask.Info("청소했어요", note, "m-cheer");
+            });
+        }
+    }
+}
