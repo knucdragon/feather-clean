@@ -1,0 +1,8 @@
+bin/
+obj/
+/build/
+/publish/
+/dist/
+/smoke/
+*.user
+.vs/

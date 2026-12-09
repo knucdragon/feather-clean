@@ -1,0 +1,42 @@
+name: 참조 어셈블리 내보내기
+
+# 리눅스 쪽에서 빠르게 문법 검사를 하려고 .NET Framework 4.8 참조 어셈블리(WPF 포함)를 refs 브랜치에 올림 (한 번만)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ ".github/workflows/refs.yml" ]
+
+permissions:
+  contents: write
+
+jobs:
+  refs:
+    runs-on: windows-latest
+    steps:
+      - name: 참조 어셈블리 모으기
+        shell: pwsh
+        run: |
+          $src = "C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8"
+          if (-not (Test-Path "$src\PresentationFramework.dll")) {
+            Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3" -OutFile ra.zip
+            Expand-Archive ra.zip ra
+            $src = "ra\build\.NETFramework\v4.8"
+          }
+          New-Item -ItemType Directory -Force out\Facades | Out-Null
+          $names = "mscorlib","System","System.Core","System.Xml","System.Xml.Linq","System.Xaml","WindowsBase","PresentationCore","PresentationFramework",
+                   "System.Management","System.ServiceProcess","Microsoft.CSharp","System.Runtime.Serialization","System.Drawing","System.Data",
+                   "System.Configuration","UIAutomationProvider","UIAutomationTypes","PresentationFramework.Aero2","System.Windows.Forms","System.IO.Compression","System.IO.Compression.FileSystem","System.Net.Http"
+          foreach ($n in $names) { if (Test-Path "$src\$n.dll") { Copy-Item "$src\$n.dll" out\ } else { echo "없음: $n" } }
+          Copy-Item "$src\Facades\*.dll" out\Facades\
+          Get-ChildItem out -Recurse | Measure-Object -Property Length -Sum
+      - name: refs 브랜치에 올리기
+        shell: pwsh
+        run: |
+          Set-Location out
+          git init -q -b refs
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "net48 참조 어셈블리"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" refs
