@@ -110,6 +110,7 @@ namespace FeatherClean.Pages
             var card = U.Card(v, 18);
             card.Margin = new Thickness(6);
             card.Cursor = Cursors.Hand;
+            card.ToolTip = title + (string.IsNullOrEmpty(sub) ? "" : "\n" + sub);
             card.MouseEnter += (a, b) => card.BorderBrush = Theme.B(Theme.Accent);
             card.MouseLeave += (a, b) => card.BorderBrush = Theme.B(Theme.Line);
             card.MouseLeftButtonUp += (a, b) => W.Navigate(go);
