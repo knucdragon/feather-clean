@@ -94,7 +94,7 @@ namespace FeatherClean.Core
             if (it.Missing && it.Kind != StartupKind.Service && it.Kind != StartupKind.StoreApp)
             {
                 it.Priority = 1;
-                it.Role = "프로그램은 지워졌는데 켜질 때 실행하라는 등록만 남아 있어요.";
+                it.Role = "프로그램은 이미 지워졌는데 시작프로그램 목록에 항목만 남아 있어요.";
                 it.Impact = "지워도 PC에 영향을 주지 않아요.";
             }
             else if (!r.Matched && it.Kind != StartupKind.Service)

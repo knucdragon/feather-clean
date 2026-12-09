@@ -62,8 +62,8 @@ namespace FeatherClean.Pages
             var im = Emo.Img("shield", 30);
             im.Margin = new Thickness(0, 0, 14, 0);
             rp.Children.Add(im);
-            rp.Children.Add(At(U.V(U.T("윈도 복원 지점", 14, FontWeights.Bold),
-                U.M(U.Sub("큰 정리 전에 PC 상태를 저장해 두면 문제가 생겼을 때 그 시점으로 되돌릴 수 있음 (관리자 권한 필요 · 윈도는 하루 1개만 만듦)", 12.5, true), 0, 3, 0, 0)), 1));
+            rp.Children.Add(At(U.V(U.T("윈도우 복원 지점", 14, FontWeights.Bold),
+                U.M(U.Sub("큰 정리 전에 PC 상태를 저장해 두면 문제가 생겼을 때 그 시점으로 되돌릴 수 있음 (관리자 권한이 필요하고, 윈도우는 하루에 하나만 만들어요)", 12.5, true), 0, 3, 0, 0)), 1));
             var mk = U.Btn("지금 만들기", MakeRestorePoint, "Soft");
             mk.Margin = new Thickness(12, 0, 0, 0);
             rp.Children.Add(At(mk, 2));
@@ -124,8 +124,10 @@ namespace FeatherClean.Pages
                 case "시작프로그램 끄기": return "zzz";
                 case "켜질 때 켜기":
                 case "시작프로그램 켜기": return "rocket";
-                case "잔재 삭제": return "puzzle";
-                case "지금 끄기": return "stop";
+                case "잔재 삭제":
+                case "남은 항목 정리": return "puzzle";
+                case "지금 끄기":
+                case "지금 종료": return "stop";
                 case "중복 파일": return "pages";
                 case "큰 파일": return "package";
                 case "복원 지점": return "shield";
@@ -173,7 +175,7 @@ namespace FeatherClean.Pages
                 if (err != null) { Ask.Info("다시 켜지 못했어요", err, "warn"); return; }
             }
             History.MarkUndone(e);
-            S.LastNote = "'" + it.Name + "' 항목을 다시 켰어요. 다음에 PC를 켤 때 같이 떠요.";
+            S.LastNote = "'" + it.Name + "' 항목을 다시 켰어요. 다음 부팅 때부터 자동으로 실행돼요.";
             S.Notify();
         }
 

@@ -20,7 +20,7 @@ namespace FeatherClean.Pages
         public override string Id { get { return "startup"; } }
         public override string Emoji { get { return "rocket"; } }
         public override string Label { get { return "시작프로그램"; } }
-        public override string Tip { get { return "PC를 켤 때 같이 뜨는 프로그램"; } }
+        public override string Tip { get { return "부팅할 때 자동으로 실행되는 프로그램"; } }
         public override string Badge { get { return S.Startups == null || S.StartupRecommended == 0 ? null : S.StartupRecommended.ToString(); } }
 
         private static bool IsApp(StartupItem s) { return s.Kind == StartupKind.Run || s.Kind == StartupKind.Folder || s.Kind == StartupKind.StoreApp; }
@@ -42,7 +42,7 @@ namespace FeatherClean.Pages
 
         private static readonly string[][] Filters =
         {
-            new[] { "all", "전체" }, new[] { "recommend", "꺼도 되는 것", "PC를 켤 때 같이 뜰 필요가 없는 것" }, new[] { "leftover", "남은 등록", "프로그램은 지워졌는데 등록만 남은 것" },
+            new[] { "all", "전체" }, new[] { "recommend", "꺼도 되는 것", "부팅할 때 자동으로 실행할 필요가 없는 것" }, new[] { "leftover", "남은 항목", "삭제된 프로그램이 목록에 남긴 항목" },
             new[] { "apps", "일반 시작프로그램" }, new[] { "task", "예약 작업" }, new[] { "service", "서비스" }, new[] { "off", "꺼 둔 것" },
         };
 
@@ -52,7 +52,7 @@ namespace FeatherClean.Pages
         {
             var tools = HeadTools(SearchBox(_search, "이름·회사 검색", t => { _search = t; FillList(); }, 220),
                 U.GlyphBtn(Emo.GRefresh, () => S.RescanStartup(), "다시 검사 (F5)"));
-            var head = U.PageHead("rocket", "시작프로그램", "PC를 켤 때 같이 뜨는 프로그램이에요. 끄면 등록은 그대로 두고 멈춰만 두니까 언제든 다시 켤 수 있어요.", tools);
+            var head = U.PageHead("rocket", "시작프로그램", "윈도우를 시작할 때 자동으로 실행되는 프로그램이에요. 자동 실행을 꺼도 프로그램은 지워지지 않고, 언제든 다시 켤 수 있어요.", tools);
             if (S.Startups == null || S.ScanningStartup)
                 return Frame(head, U.Empty("m-search", "시작프로그램을 찾는 중이에요", "일반 시작프로그램, 예약 작업, 서비스를 차례로 확인해요."));
 
@@ -194,7 +194,7 @@ namespace FeatherClean.Pages
         private void ApplyRecommended(List<StartupItem> todo)
         {
             if (todo.Count == 0) return;
-            if (!Ask.Confirm("sparkles", "꺼도 되는 시작프로그램 " + todo.Count + "개를 끌까요?", "등록은 그대로 두고 꺼 두기만 해요. 언제든 다시 켤 수 있어요.",
+            if (!Ask.Confirm("sparkles", "꺼도 되는 시작프로그램 " + todo.Count + "개를 끌까요?", "항목은 그대로 두고 자동 실행만 꺼요. 언제든 다시 켤 수 있어요.",
                 todo.Select(x => x.Name + " — " + x.KindLabel).ToList(), "끄기")) return;
             var errs = new List<string>();
             foreach (var x in todo)
@@ -211,11 +211,11 @@ namespace FeatherClean.Pages
         private void DeleteLeftover(StartupItem x)
         {
             if (!CanChange(x)) return;
-            if (!Ask.Confirm("trash", "남은 등록을 지울까요?", "실행 파일이 없는 등록이라 지워도 PC에 영향을 주지 않아요." + (x.Kind == StartupKind.Folder ? " 바로 가기는 휴지통으로 옮겨요." : ""),
+            if (!Ask.Confirm("trash", "남은 항목을 지울까요?", "실행 파일이 없는 항목이라 지워도 PC에 영향을 주지 않아요." + (x.Kind == StartupKind.Folder ? " 바로 가기는 휴지통으로 옮겨요." : ""),
                 new List<string> { x.Name + " — " + x.Location, x.Command }, "지우기")) return;
             var err = StartupScanner.Delete(x);
             if (err != null) { Ask.Info("지우지 못했어요", err, "warn"); return; }
-            History.Add(new HistoryEntry { Kind = "잔재 삭제", Title = x.Name, Detail = x.KindLabel + " 잔재", ToRecycle = x.Kind == StartupKind.Folder });
+            History.Add(new HistoryEntry { Kind = "남은 항목 정리", Title = x.Name, Detail = x.KindLabel + " 남은 항목", ToRecycle = x.Kind == StartupKind.Folder });
             S.Startups.Remove(x);
             S.Notify();
         }

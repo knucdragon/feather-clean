@@ -122,7 +122,7 @@ namespace FeatherClean.Ui
             {
                 var adm = new StackPanel();
                 adm.Children.Add(U.H(Emo.Img("key", 16), U.M(U.T("일반 권한으로 실행 중", 12.5, FontWeights.SemiBold), 6, 0, 0, 0)));
-                var d = U.Sub("윈도 임시 파일, 서비스, 모든 사용자 항목은 관리자 권한이 있어야 정리돼요.", 11.5, true);
+                var d = U.Sub("윈도우 임시 파일, 서비스, 모든 사용자 항목은 관리자 권한이 있어야 정리돼요.", 11.5, true);
                 d.Margin = new Thickness(0, 4, 0, 8);
                 adm.Children.Add(d);
                 var b = U.Btn("관리자 권한으로 다시 열기", RelaunchAdmin, "Soft");

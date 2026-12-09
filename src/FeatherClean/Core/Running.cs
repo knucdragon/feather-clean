@@ -45,7 +45,7 @@ namespace FeatherClean.Core
                 var parts = new List<string>();
                 if (Procs.Any(p => p.Service != null)) parts.Add("서비스");
                 foreach (var a in AutoStarts.Where(x => x.Enabled && x.Kind != StartupKind.Service).Select(x => x.KindLabel).Distinct()) parts.Add(a);
-                if (parts.Count == 0) parts.Add(Background ? "다른 프로그램이 켬" : "직접 켬");
+                if (parts.Count == 0) parts.Add(Background ? "다른 프로그램이 실행" : "직접 실행");
                 return string.Join(" · ", parts.Distinct());
             }
         }

@@ -56,7 +56,7 @@ namespace FeatherClean.Core
                         int.TryParse(Convert.ToString(k.GetValue("CurrentBuildNumber") ?? "0"), out build);
                         s.Build = build;
                         if (build >= 22000) name = name.Replace("Windows 10", "Windows 11"); // 윈도 11도 이름이 10으로 남아 있음
-                        s.Os = name.Replace("Windows", "윈도").Replace("Home", "Home").Trim();
+                        s.Os = name.Replace("Windows", "윈도우").Replace("Home", "Home").Trim();
                         s.Edition = Convert.ToString(k.GetValue("EditionID") ?? "");
                         s.OsVersion = Convert.ToString(k.GetValue("DisplayVersion") ?? k.GetValue("ReleaseId") ?? "");
                     }
@@ -190,7 +190,7 @@ namespace FeatherClean.Core
             {
                 double free = sd.FreeRatio;
                 var detail = sd.Letter.TrimEnd(':') + " 드라이브에 " + Fmt.Size(sd.Free) + "(" + Fmt.Percent(free) + ")가 남아 있어요";
-                if (free < 0.10) f.Add(new Finding { Level = Level.Danger, Title = "시스템 드라이브 공간이 거의 없어요", Detail = detail + ". 10%보다 적으면 윈도 업데이트와 임시 파일이 쌓일 자리가 없어서 PC가 느려져요", Action = "space", ActionText = "큰 파일 찾기" });
+                if (free < 0.10) f.Add(new Finding { Level = Level.Danger, Title = "시스템 드라이브 공간이 거의 없어요", Detail = detail + ". 10%보다 적으면 윈도우 업데이트와 임시 파일이 쌓일 자리가 없어서 PC가 느려져요", Action = "space", ActionText = "큰 파일 찾기" });
                 else if (free < 0.15) f.Add(new Finding { Level = Level.Warn, Title = "시스템 드라이브 여유가 적어요", Detail = detail + ". 15~20% 넘게 비워 두면 PC가 쾌적해요", Action = "space", ActionText = "큰 파일 찾기" });
                 else f.Add(new Finding { Level = Level.Good, Title = "시스템 드라이브 여유가 충분해요", Detail = detail });
             }
@@ -198,15 +198,15 @@ namespace FeatherClean.Core
             {
                 var top = running == null ? null : running.OrderByDescending(r => r.Memory).FirstOrDefault();
                 var topText = top == null ? "" : ". 가장 많이 쓰는 프로그램은 " + top.Name + "(" + Fmt.Size(top.Memory) + ")";
-                if (s.RamLoad >= 85) f.Add(new Finding { Level = Level.Warn, Title = "메모리를 많이 쓰고 있어요", Detail = "전체 " + Fmt.Size(s.RamTotal) + " 가운데 " + s.RamLoad + "%를 쓰는 중" + topText + ". 떠 있는 프로그램을 끄면 PC가 가벼워져요", Action = "running", ActionText = "떠 있는 프로그램 보기" });
+                if (s.RamLoad >= 85) f.Add(new Finding { Level = Level.Warn, Title = "메모리를 많이 쓰고 있어요", Detail = "전체 " + Fmt.Size(s.RamTotal) + " 가운데 " + s.RamLoad + "%를 쓰는 중" + topText + ". 실행 중인 프로그램을 종료하면 PC가 가벼워져요", Action = "running", ActionText = "실행 중인 프로그램 보기" });
                 else f.Add(new Finding { Level = Level.Good, Title = "메모리 여유가 있어요", Detail = "전체 " + Fmt.Size(s.RamTotal) + " 가운데 " + s.RamLoad + "%를 쓰는 중" });
             }
             if (startups != null)
             {
                 int on = startups.Count(x => x.Enabled && x.Kind != StartupKind.Service && x.Kind != StartupKind.Task);
                 int rec = startups.Count(x => x.Enabled && x.Priority == 2);
-                if (rec > 0 && on >= 8) f.Add(new Finding { Level = Level.Warn, Title = "PC를 켤 때 같이 뜨는 프로그램이 많아요", Detail = "지금 " + on + "개가 같이 떠요. 그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요", Action = "startup", ActionText = "시작프로그램 보기" });
-                else if (rec == 0) f.Add(new Finding { Level = Level.Good, Title = "시작프로그램이 잘 정리돼 있어요", Detail = "PC를 켤 때 같이 뜨는 것은 " + on + "개예요" });
+                if (rec > 0 && on >= 8) f.Add(new Finding { Level = Level.Warn, Title = "부팅할 때 자동으로 실행되는 프로그램이 많아요", Detail = "지금 " + on + "개가 자동으로 실행돼요. 그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요", Action = "startup", ActionText = "시작프로그램 보기" });
+                else if (rec == 0) f.Add(new Finding { Level = Level.Good, Title = "시작프로그램이 잘 정리돼 있어요", Detail = "자동으로 실행되는 것은 " + on + "개예요" });
             }
             if (s.Uptime.TotalDays >= 7)
                 f.Add(new Finding { Level = Level.Info, Title = "PC를 오래 켜 두었어요", Detail = "마지막으로 다시 시작한 지 " + Fmt.Duration(s.Uptime) + " 지났어요. 다시 시작하면 메모리와 임시 파일이 정리돼요" });
@@ -215,7 +215,7 @@ namespace FeatherClean.Core
             if (s.PowerPlan == "절전")
                 f.Add(new Finding { Level = Level.Warn, Title = "전원 모드가 '절전'으로 되어 있어요", Detail = "절전 모드는 CPU 속도를 낮춰요. 전원을 꽂아 쓸 때는 '균형 조정'이 좋아요", Action = "power", ActionText = "전원 설정 열기" });
             if (sd != null && sd.Ssd == false)
-                f.Add(new Finding { Level = Level.Info, Title = "윈도가 하드디스크(HDD)에 깔려 있어요", Detail = "SSD로 바꾸면 체감 속도가 가장 크게 좋아져요" });
+                f.Add(new Finding { Level = Level.Info, Title = "윈도우가 하드디스크(HDD)에 설치돼 있어요", Detail = "SSD로 바꾸면 체감 속도가 가장 크게 좋아져요" });
             foreach (var x in f) if (!string.IsNullOrEmpty(x.Detail) && !x.Detail.EndsWith(".")) x.Detail += ".";
             return f.OrderBy(x => x.Level).ToList();
         }

@@ -197,7 +197,7 @@ namespace FeatherClean.Core
                     var r = mc.InvokeMethod("CreateRestorePoint", p, null);
                     var code = r == null ? 0u : Convert.ToUInt32(r["ReturnValue"]);
                     if (code == 0) return null;
-                    if (code == 1058) return "시스템 보호가 꺼져 있어요. 윈도의 '복원 지점 만들기' 설정에서 먼저 켜 주세요.";
+                    if (code == 1058) return "시스템 보호가 꺼져 있어요. 윈도우의 '복원 지점 만들기' 설정에서 먼저 켜 주세요.";
                     return "만들지 못함 (코드 " + code + ")";
                 }
             }

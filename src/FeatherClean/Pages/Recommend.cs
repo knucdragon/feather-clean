@@ -50,11 +50,11 @@ namespace FeatherClean.Pages
             }
             if (leftovers.Count > 0)
             {
-                list.Children.Add(Head("puzzle", "지운 프로그램이 남긴 시작 등록 " + leftovers.Count + "개"));
+                list.Children.Add(Head("puzzle", "삭제된 프로그램이 시작프로그램 목록에 남긴 항목 " + leftovers.Count + "개"));
                 foreach (var x in leftovers)
                 {
                     var xx = x;
-                    list.Children.Add(Line(x.Name, "잔재", "실행 파일이 없어서 지워도 괜찮아요.", v => pickL[xx] = v));
+                    list.Children.Add(Line(x.Name, "남은 항목", "실행 파일이 없어서 지워도 괜찮아요.", v => pickL[xx] = v));
                 }
             }
             var sv = new ScrollViewer { Content = list, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -86,11 +86,11 @@ namespace FeatherClean.Pages
                     if (err == null) { off++; History.Add(new HistoryEntry { Kind = "시작프로그램 끄기", Title = x.Name, Detail = x.KindLabel, Undo = UndoKind.StartupOn, UndoData = x.Key }); }
                 }
                 int del = 0;
-                foreach (var x in doL) if (StartupScanner.Delete(x) == null) { del++; History.Add(new HistoryEntry { Kind = "잔재 삭제", Title = x.Name, Detail = "시작 등록 잔재", ToRecycle = x.Kind == StartupKind.Folder }); }
+                foreach (var x in doL) if (StartupScanner.Delete(x) == null) { del++; History.Add(new HistoryEntry { Kind = "남은 항목 정리", Title = x.Name, Detail = "시작프로그램 목록에 남은 항목", ToRecycle = x.Kind == StartupKind.Folder }); }
                 var parts = new List<string>();
                 if (freed > 0) parts.Add(Fmt.Size(freed) + " 비움");
                 if (off > 0) parts.Add("시작프로그램 " + off + "개 끔");
-                if (del > 0) parts.Add("잔재 " + del + "개 지움");
+                if (del > 0) parts.Add("남은 항목 " + del + "개 정리");
                 return parts.Count == 0 ? "정리할 것이 이미 없었어요." : "추천대로 정리했어요. " + string.Join(" · ", parts);
             }, note2 =>
             {

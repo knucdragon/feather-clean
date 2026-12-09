@@ -132,7 +132,7 @@ namespace FeatherClean.Ui
         {
             if (Demo || ScanningRunning) return;
             ScanningRunning = true; Notify();
-            Run("떠 있는 프로그램", () => { Running = RunningScanner.Scan(Apps, Startups, 700); }, () => ScanningRunning = false);
+            Run("실행 중인 프로그램", () => { Running = RunningScanner.Scan(Apps, Startups, 700); }, () => ScanningRunning = false);
         }
 
         public void RescanJunk()

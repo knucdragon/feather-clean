@@ -41,10 +41,10 @@ namespace FeatherClean.Pages
             grid.Children.Add(Stat("broom", "비울 수 있는 공간", S.ScanningJunk || S.Junk == null ? null : Fmt.Size(junk.Sum(j => j.Size)),
                 "임시 파일·캐시 " + junk.Count + "가지", "clean"));
             grid.Children.Add(Stat("rocket", "꺼도 되는 시작프로그램", S.ScanningStartup || S.Startups == null ? null : S.StartupRecommended + "개",
-                "PC를 켤 때 " + S.StartupOn + "개가 같이 떠요", "startup"));
+                "부팅할 때 " + S.StartupOn + "개가 자동 실행돼요", "startup"));
             var ram = S.Info == null ? null : Fmt.Size(S.Info.RamTotal - S.Info.RamFree);
-            grid.Children.Add(Stat("memory", "뒤에서 도는 프로그램", S.ScanningRunning || S.Running == null ? null : S.BackgroundCount + "개",
-                ram == null ? "창 없이 떠 있는 것" : "메모리 " + ram + " 쓰는 중", "running"));
+            grid.Children.Add(Stat("memory", "상주 프로그램", S.ScanningRunning || S.Running == null ? null : S.BackgroundCount + "개",
+                ram == null ? "백그라운드에 상주하는 것" : "메모리 " + ram + " 쓰는 중", "running"));
             grid.Children.Add(Stat("package", "지워도 되는 프로그램", S.ScanningApps || S.Apps == null ? null : S.AppsRemovable + "개",
                 S.SecurityModules > 0 ? "은행·공공 보안 " + S.SecurityModules + "개 포함" : "광고·중복 프로그램 등", "apps"));
             body.Children.Add(grid);
@@ -86,7 +86,7 @@ namespace FeatherClean.Pages
             // 도구
             body.Children.Add(GroupHead("도구"));
             var tools = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
-            tools.Children.Add(Tool("bank", "은행·공공 사이트를 샌드박스에서", "보안 프로그램을 PC에 깔지 않고 써요", () => SandboxDialog.Open(W)));
+            tools.Children.Add(Tool("bank", "은행·공공 사이트를 샌드박스에서", "보안 프로그램을 PC에 설치하지 않고 써요", () => SandboxDialog.Open(W)));
             tools.Children.Add(Tool("pages", "중복 파일 찾기", "같은 내용의 사본을 찾아 휴지통으로 보내요", () => { SpacePage.Tab = 2; W.Navigate("space"); }));
             tools.Children.Add(Tool("chart", "큰 파일·폴더 찾기", "무엇이 공간을 차지하는지 보여 드려요", () => { SpacePage.Tab = 0; W.Navigate("space"); }));
             body.Children.Add(tools);
@@ -181,7 +181,7 @@ namespace FeatherClean.Pages
                 g.Children.Add(At(t, 1));
                 v.Children.Add(g);
             };
-            line("윈도", (i.Os + " " + i.OsVersion).Trim());
+            line("윈도우", (i.Os + " " + i.OsVersion).Trim());
             line("CPU", i.Cpu + (i.Cores > 0 ? " · " + i.Cores + "스레드" : ""));
             line("메모리", Fmt.Size(i.RamTotal) + " · 사용 " + i.RamLoad + "%");
             line("그래픽", i.Gpu);

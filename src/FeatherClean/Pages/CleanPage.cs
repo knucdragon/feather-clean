@@ -16,7 +16,7 @@ namespace FeatherClean.Pages
     {
         public override void Refresh() { S.RescanJunk(); }
         private readonly HashSet<string> _open = new HashSet<string>();
-        private static readonly string[] Groups = { "윈도", "브라우저", "앱과 그래픽", "개발 도구", "설치 잔재", "다운로드" };
+        private static readonly string[] Groups = { "윈도우", "브라우저", "앱과 그래픽", "개발 도구", "남은 설치 파일", "다운로드" };
 
         public CleanPage(MainWindow w) : base(w) { }
         public override string Id { get { return "clean"; } }
@@ -29,12 +29,12 @@ namespace FeatherClean.Pages
             var head = U.PageHead("broom", "청소", "임시 파일과 캐시는 바로 지우고, 설치하고 남은 파일과 다운로드 파일은 휴지통으로 보내요. 로그인, 쿠키, 방문 기록은 건드리지 않아요.",
                 U.GlyphBtn(Emo.GRefresh, () => S.RescanJunk(), "다시 검사 (F5)"));
             if (S.Junk == null || S.ScanningJunk)
-                return Frame(head, U.Empty("m-search", "어디에 쌓였는지 재는 중이에요", "윈도, 브라우저, 앱이 쌓아 둔 파일과 설치하고 남은 파일을 확인해요."));
+                return Frame(head, U.Empty("m-search", "어디에 쌓였는지 재는 중이에요", "윈도우, 브라우저, 앱이 쌓아 둔 파일과 설치하고 남은 파일을 확인해요."));
 
             var body = new StackPanel();
             if (!Env.IsAdmin && S.Junk.Any(j => j.Blocked))
-                body.Children.Add(U.Banner("key", "윈도 업데이트 파일처럼 관리자 권한이 있어야 정리할 수 있는 항목이 " + S.Junk.Count(j => j.Blocked) + "개 있어요.", Theme.Sub, Theme.Hover,
-                    U.Btn("관리자 권한으로 열기", () => W.NeedAdmin("윈도 시스템 파일 정리"), "Soft")));
+                body.Children.Add(U.Banner("key", "윈도우 업데이트 파일처럼 관리자 권한이 있어야 정리할 수 있는 항목이 " + S.Junk.Count(j => j.Blocked) + "개 있어요.", Theme.Sub, Theme.Hover,
+                    U.Btn("관리자 권한으로 열기", () => W.NeedAdmin("윈도우 시스템 파일 정리"), "Soft")));
 
             var clean = new List<JunkItem>();
             foreach (var g in Groups)
@@ -132,7 +132,7 @@ namespace FeatherClean.Pages
             if (picked.Any(j => j.NeedsAdmin) && !Env.IsAdmin)
             {
                 picked = picked.Where(j => !j.NeedsAdmin).ToList();
-                if (picked.Count == 0) { W.NeedAdmin("윈도 시스템 파일 정리"); return; }
+                if (picked.Count == 0) { W.NeedAdmin("윈도우 시스템 파일 정리"); return; }
             }
             var items = picked.Select(j => j.Name + " — " + Fmt.Size(Size(j)) + (j.ToRecycle ? " (휴지통으로)" : "")).ToList();
             bool recycleBin = picked.Any(j => j.Mode == JunkMode.RecycleBin);

@@ -25,20 +25,20 @@ namespace FeatherClean.Pages
         {
             var d = new Dialog("bank", "샌드박스에서 은행·공공 사이트 열기", 600);
             var state = w.S.Demo ? SandboxState.Ready : Sandbox.Check(w.S.Info);
-            d.Body.Children.Add(U.T("샌드박스는 창을 닫으면 안에서 깐 것이 모두 사라지는 1회용 가상 PC예요. 보안 프로그램은 샌드박스 안에만 깔리고 내 PC에는 남지 않아요.", 13.5, null, null, true));
+            d.Body.Children.Add(U.T("샌드박스는 창을 닫으면 안에서 설치한 것이 모두 사라지는 1회용 가상 PC예요. 보안 프로그램은 샌드박스 안에만 설치되고 내 PC에는 남지 않아요.", 13.5, null, null, true));
 
             if (state != SandboxState.Ready)
             {
                 var color = state == SandboxState.HomeEdition ? Theme.Warn : Theme.AccentDeep;
                 var soft = state == SandboxState.HomeEdition ? Theme.WarnSoft : Theme.AccentSoft;
                 UIElement act = null;
-                if (state == SandboxState.FeatureOff) act = U.Btn("윈도 기능 켜기 열기", Sandbox.OpenFeatures, "Soft");
+                if (state == SandboxState.FeatureOff) act = U.Btn("윈도우 기능 켜기 열기", Sandbox.OpenFeatures, "Soft");
                 var ban = U.Banner(state == SandboxState.HomeEdition ? "warn" : "info", Sandbox.StateText(state), color, soft, act);
                 ban.Margin = new Thickness(0, 14, 0, 0);
                 d.Body.Children.Add(ban);
                 if (state == SandboxState.HomeEdition)
                 {
-                    var alt = U.Sub("대신 이렇게 하면 돼요. 필요할 때만 보안 프로그램을 깔고, 다 쓰면 '설치된 프로그램' 화면의 '은행·공공 보안' 거르기로 한꺼번에 지우세요.", 12.5, true);
+                    var alt = U.Sub("대신 이렇게 하면 돼요. 필요할 때만 보안 프로그램을 설치하고, 다 쓰면 '설치된 프로그램' 화면의 '은행·공공 보안' 거르기로 한꺼번에 지우세요.", 12.5, true);
                     alt.Margin = new Thickness(2, 10, 0, 0);
                     d.Body.Children.Add(alt);
                     d.AddButton("보안 프로그램 보러 가기", "Soft", x => { x.Close(false); AppsPage.Filter = "security"; w.Navigate("apps"); });
@@ -59,7 +59,7 @@ namespace FeatherClean.Pages
                 var err = Sandbox.Launch(url, Settings.SandboxCerts);
                 if (err != null) { Ask.Info("샌드박스를 열지 못했어요", err, "warn"); return; }
                 d.Close(true);
-                w.S.LastNote = "샌드박스를 여는 중이에요. 1분쯤 걸려요. 다 쓰고 창을 닫으면 안에서 깐 보안 프로그램도 함께 사라져요.";
+                w.S.LastNote = "샌드박스를 여는 중이에요. 1분쯤 걸려요. 다 쓰고 창을 닫으면 안에서 설치한 보안 프로그램도 함께 사라져요.";
                 w.S.Notify();
             };
 
@@ -108,7 +108,7 @@ namespace FeatherClean.Pages
             }
             var tips = U.Sub("처음 열 때 1분쯤 걸려요. 안에서 받은 파일은 창을 닫으면 사라지니 필요한 것은 복사해 두세요(복사·붙여 넣기와 인쇄는 돼요)." +
                 (certs ? "" : " PC에 공동인증서 폴더가 없어요. 안에서 간편인증을 쓰거나 인증서를 가져오세요.") +
-                " 일부 보안 프로그램은 가상 PC를 막기도 해요. 그럴 때는 PC에 깔아 쓰고, 다 쓴 뒤 '설치된 프로그램' 화면에서 지우세요.", 12, true);
+                " 일부 보안 프로그램은 가상 PC를 막기도 해요. 그럴 때는 PC에 설치해 쓰고, 다 쓴 뒤 '설치된 프로그램' 화면에서 지우세요.", 12, true);
             tips.Margin = new Thickness(0, 12, 0, 0);
             d.Body.Children.Add(tips);
             d.AddButton("닫기", "Pill", x => x.Close(false));
@@ -133,7 +133,7 @@ namespace FeatherClean.Pages
             if (sel == null || sel.Count == 0) return false;
             var keep = sel.Where(a => a.Priority == 9).ToList();
             var warn = sel.Where(a => a.Impact.StartsWith("⚠")).Select(a => a.Name + ": " + a.Impact.TrimStart('⚠', ' ')).ToList();
-            var items = sel.Select(a => a.Name + (a.Size > 0 ? " — " + Fmt.Size(a.Size) : "") + (a.Priority == 9 ? "  (유지 권장!)" : "") + (a.IsOrphan ? "  (목록 잔재)" : "")).ToList();
+            var items = sel.Select(a => a.Name + (a.Size > 0 ? " — " + Fmt.Size(a.Size) : "") + (a.Priority == 9 ? "  (유지 권장!)" : "") + (a.IsOrphan ? "  (목록에만 남은 항목)" : "")).ToList();
             var note = "프로그램마다 제거 프로그램을 차례로 실행해요. 끝나면 남은 폴더를 찾아 보여 드려요.";
             if (warn.Count > 0) note = "⚠ " + string.Join(" / ", warn) + " · " + note;
             if (keep.Count > 0) note = "⚠ '유지' 프로그램 " + keep.Count + "개가 들어 있음 — 지우면 다른 프로그램이 동작하지 않을 수 있음. " + note;
@@ -149,7 +149,7 @@ namespace FeatherClean.Pages
             _w = w;
             _apps = apps;
             _quiet = quiet;
-            var intro = U.Sub("제거 창이나 승인 창이 뜨면 안내에 따라 눌러 주세요. 끝날 때까지 이 창을 켜 두면 돼요.", 12.5, true);
+            var intro = U.Sub("제거 창이나 사용자 계정 컨트롤 창이 뜨면 안내에 따라 눌러 주세요. 끝날 때까지 이 창을 켜 두면 돼요.", 12.5, true);
             intro.Margin = new Thickness(0, 0, 0, 10);
             Body.Children.Add(intro);
             var list = new StackPanel();

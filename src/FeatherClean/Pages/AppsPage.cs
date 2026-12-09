@@ -28,8 +28,8 @@ namespace FeatherClean.Pages
 
         private static readonly string[][] Filters =
         {
-            new[] { "all", "전체" }, new[] { "remove", "지워도 됨", "바로 지워도 됨·지우기 권장" }, new[] { "security", "은행·공공 보안", "은행·공공 사이트가 깔게 한 보안 프로그램" }, new[] { "unused", "안 쓰면 지우기" },
-            new[] { "dev", "개발 도구" }, new[] { "check", "확인 필요", "판단 규칙에 없거나 확인이 필요한 것" }, new[] { "keep", "남겨 두기" }, new[] { "orphan", "목록 잔재", "이미 지워졌는데 목록에만 남은 것" },
+            new[] { "all", "전체" }, new[] { "remove", "지워도 됨", "바로 지워도 됨·지우기 권장" }, new[] { "security", "은행·공공 보안", "은행·공공 사이트에 접속할 때 설치된 보안 프로그램" }, new[] { "unused", "안 쓰면 지우기" },
+            new[] { "dev", "개발 도구" }, new[] { "check", "확인 필요", "판단 규칙에 없거나 확인이 필요한 것" }, new[] { "keep", "남겨 두기" }, new[] { "orphan", "목록에만 남은 것", "이미 지워졌는데 설치 목록에만 남은 항목" },
         };
 
         private bool Match(InstalledApp a, string f)
@@ -68,7 +68,7 @@ namespace FeatherClean.Pages
             FillList();
 
             _sumText = U.T("", 15, FontWeights.Bold);
-            var left = U.V(_sumText, U.Sub("줄을 누르면 골라져요. 지울 때 승인 창이 뜨면 '예'를 눌러 주세요.", 12));
+            var left = U.V(_sumText, U.Sub("줄을 누르면 골라져요. 지울 때 사용자 계정 컨트롤 창이 뜨면 '예'를 눌러 주세요.", 12));
             var quick = U.Switch("조용히 삭제", Settings.QuietUninstall, v => Settings.QuietUninstall = v);
             quick.ToolTip = "MSI·Inno로 설치한 프로그램은 제거 창 없이 지워요. 나머지는 원래 제거 창이 떠요.";
             quick.VerticalAlignment = VerticalAlignment.Center;
@@ -90,8 +90,8 @@ namespace FeatherClean.Pages
             var im = Emo.Img("bank", 34);
             im.Margin = new Thickness(0, 0, 14, 0);
             g.Children.Add(im);
-            var title = sec > 0 ? "은행·공공 사이트용 보안 프로그램이 " + sec + "개 깔려 있어요" : "은행·공공 보안 프로그램, PC에 깔지 않고 쓰기";
-            var desc = sec > 0 ? "늘 떠 있으면서 PC 속도에 영향을 줘요. 지워도 사이트에서 필요하면 다시 깔라고 알려 줘요. 다음부터는 샌드박스(한 번 쓰고 사라지는 가상 PC)에서 열면 PC에 남지 않아요."
+            var title = sec > 0 ? "은행·공공 사이트용 보안 프로그램이 " + sec + "개 설치돼 있어요" : "은행·공공 보안 프로그램, PC에 설치하지 않고 쓰기";
+            var desc = sec > 0 ? "백그라운드에 상주하면서 PC 속도에 영향을 줘요. 지워도 사이트에 접속하면 필요할 때 다시 설치하라고 알려 줘요. 다음부터는 샌드박스(한 번 쓰고 사라지는 가상 PC)에서 열면 PC에 남지 않아요."
                                : "샌드박스(한 번 쓰고 사라지는 가상 PC)에서 홈택스나 은행을 열면, 창을 닫을 때 보안 프로그램도 함께 사라져요.";
             g.Children.Add(At(U.V(U.T(title, 14.5, FontWeights.Bold), U.M(U.Sub(desc, 12.5, true), 0, 3, 0, 0)), 1));
             if (sec > 0)

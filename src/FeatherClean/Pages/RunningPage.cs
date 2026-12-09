@@ -24,8 +24,8 @@ namespace FeatherClean.Pages
         public RunningPage(MainWindow w) : base(w) { }
         public override string Id { get { return "running"; } }
         public override string Emoji { get { return "memory"; } }
-        public override string Label { get { return "떠 있는 프로그램"; } }
-        public override string Tip { get { return "지금 뒤에서 돌고 있는 프로그램"; } }
+        public override string Label { get { return "실행 중인 프로그램"; } }
+        public override string Tip { get { return "지금 실행 중이거나 백그라운드에 상주하는 프로그램"; } }
         public override string Badge
         {
             get
@@ -54,7 +54,7 @@ namespace FeatherClean.Pages
 
         private static readonly string[][] Filters =
         {
-            new[] { "all", "전체" }, new[] { "bg", "창 없이 뒤에서 도는 것" }, new[] { "auto", "PC를 켤 때 자동으로 뜨는 것" },
+            new[] { "all", "전체" }, new[] { "bg", "백그라운드 상주" }, new[] { "auto", "부팅 때 자동 실행" },
             new[] { "remove", "지워도 되는 것" }, new[] { "security", "은행·공공 보안" },
         };
 
@@ -64,14 +64,14 @@ namespace FeatherClean.Pages
             var sort = U.Segments(new[] { "메모리순", "CPU순", "이름순" }, Array.IndexOf(keys, _sort), i => { _sort = keys[i]; W.Render(); });
             var tools = HeadTools(SearchBox(_search, "이름 검색", t => { _search = t; FillList(); }, 200),
                 U.GlyphBtn(Emo.GRefresh, () => S.RescanRunning(), "다시 보기 (F5)"));
-            var head = U.PageHead("memory", "떠 있는 프로그램",
-                "켠 적 없는데 뒤에서 도는 것까지 프로그램별로 묶어 보여 드려요. 무엇인지 모르겠으면 설명과 웹 검색으로 확인한 뒤 끄거나 지우면 돼요.", tools);
+            var head = U.PageHead("memory", "실행 중인 프로그램",
+                "직접 실행하지 않았는데 백그라운드에 상주하는 것까지 프로그램별로 묶어 보여 드려요. 무엇인지 모르겠으면 설명과 웹 검색으로 확인한 뒤 종료하거나 지우면 돼요.", tools);
             if (S.Running == null || S.ScanningRunning)
-                return Frame(head, U.Empty("m-search", "떠 있는 프로그램을 살펴보는 중이에요", "메모리와 CPU를 얼마나 쓰는지, 어떻게 켜졌는지 확인하고 있어요."));
+                return Frame(head, U.Empty("m-search", "실행 중인 프로그램을 살펴보는 중이에요", "메모리와 CPU를 얼마나 쓰는지, 어떻게 켜졌는지 확인하고 있어요."));
 
             var body = new StackPanel();
             long mem = S.Running.Sum(g => g.Memory);
-            var sum = U.Sub("윈도 기본 프로세스를 빼고 " + S.Running.Count + "개 프로그램이 떠 있어요. 모두 메모리 " + Fmt.Size(mem) +
+            var sum = U.Sub("윈도우 기본 프로세스를 빼고 " + S.Running.Count + "개 프로그램이 실행 중이에요. 모두 메모리 " + Fmt.Size(mem) +
                 (S.Info != null && S.Info.RamTotal > 0 ? "(전체의 " + Fmt.Percent((double)mem / S.Info.RamTotal) + ")" : "") + "를 써요.", 13);
             sum.Margin = new Thickness(2, 0, 0, 10);
             body.Children.Add(sum);
@@ -81,7 +81,7 @@ namespace FeatherClean.Pages
             body.Children.Add(_list);
             FillList();
 
-            var note = U.Sub("'지금 끄기'는 이번에만 꺼요. PC를 다시 켜도 뜨지 않게 하려면 '자동 실행 끄기'를 눌러 주세요.", 12.5);
+            var note = U.Sub("'지금 종료'는 이번에만 종료해요. 다음 부팅 때도 실행되지 않게 하려면 '자동 실행 끄기'를 눌러 주세요.", 12.5);
             note.VerticalAlignment = VerticalAlignment.Center;
             return Frame(head, body, Footer(note, U.Btn("시작프로그램 화면으로", () => W.Navigate("startup"), "Pill", "rocket")));
         }
@@ -120,7 +120,7 @@ namespace FeatherClean.Pages
                 g.Priority != 0 ? U.M(U.PriorityChip(g.Priority), 8, 0, 0, 0) : null,
                 g.Tag == Kb.SecurityTag ? U.M(U.SecurityChip(), 6, 0, 0, 0) : null,
                 U.M(U.Chip(g.HowStarted, Theme.Sub, Theme.Hover, null, 11), 6, 0, 0, 0));
-            var meta = string.Join(" · ", new[] { g.Publisher, g.Procs.Count > 1 ? "프로세스 " + g.Procs.Count + "개" : g.Procs[0].Name + ".exe", g.Background ? "창 없이 뒤에서 돌아요" : "창이 열려 있어요" }.Where(x => !string.IsNullOrEmpty(x)));
+            var meta = string.Join(" · ", new[] { g.Publisher, g.Procs.Count > 1 ? "프로세스 " + g.Procs.Count + "개" : g.Procs[0].Name + ".exe", g.Background ? "백그라운드에서 실행 중" : "창이 열려 있어요" }.Where(x => !string.IsNullOrEmpty(x)));
             var info = U.V(title, U.M(U.Sub(meta, 12), 0, 3, 0, 0));
             info.Children.Add(U.Explain(g.Role, g.Impact));
             top.Children.Add(At(info, 1));
@@ -143,7 +143,7 @@ namespace FeatherClean.Pages
 
             var acts = new WrapPanel { Margin = new Thickness(44, 10, 0, 0) };
             Action<Button> add = b => { b.FontSize = 12.5; b.Padding = new Thickness(12, 5, 12, 5); b.Margin = new Thickness(0, 0, 6, 0); acts.Children.Add(b); };
-            add(U.Btn("지금 끄기", () => StopNow(g), "Pill", "stop"));
+            add(U.Btn("지금 종료", () => StopNow(g), "Pill", "stop"));
             var autos = g.AutoStarts.Where(a => a.Enabled).ToList();
             if (autos.Count > 0) add(U.Btn("자동 실행 끄기" + (autos.Count > 1 ? " (" + autos.Count + ")" : ""), () => AutoOff(g, autos), "Pill", "zzz"));
             if (g.Owner != null) add(U.Btn("프로그램 지우기", () => UninstallDialog.ConfirmAndRun(W, new List<InstalledApp> { g.Owner }), "Pill", "trash"));
@@ -170,7 +170,7 @@ namespace FeatherClean.Pages
                     p.Children.Add(r);
                 }
                 foreach (var a in g.AutoStarts)
-                    p.Children.Add(U.M(U.Sub("PC를 켤 때 실행하는 등록: " + a.KindLabel + " · " + a.Name + (a.Enabled ? "" : " (꺼 둠)") + " · " + a.Location, 12, true), 0, 6, 0, 0));
+                    p.Children.Add(U.M(U.Sub("자동 실행 항목: " + a.KindLabel + " · " + a.Name + (a.Enabled ? "" : " (꺼 둠)") + " · " + a.Location, 12, true), 0, 6, 0, 0));
                 v.Children.Add(p);
             }
             var card = U.Card(v, 16);
@@ -183,16 +183,16 @@ namespace FeatherClean.Pages
             bool svc = g.Procs.Any(p => p.Service != null);
             if (svc && !Env.IsAdmin && !W.NeedAdmin("서비스 멈추기")) return;
             var items = g.Procs.Select(p => p.Name + ".exe" + (p.Service != null ? " (서비스)" : "") + " — " + Fmt.Size(p.Memory)).ToList();
-            if (!Ask.Confirm("stop", "'" + g.Name + "' 지금 끌까요?", "저장하지 않은 작업이 있으면 먼저 저장해 주세요.", items, "끄기", false,
-                g.AutoStarts.Any(a => a.Enabled) ? "이번에만 꺼요. PC를 다시 켜면 또 떠요. 계속 꺼 두려면 '자동 실행 끄기'도 눌러 주세요." : null)) return;
-            Work.Run(W, "끄는 중", () =>
+            if (!Ask.Confirm("stop", "'" + g.Name + "' 지금 종료할까요?", "저장하지 않은 작업이 있으면 먼저 저장해 주세요.", items, "종료", false,
+                g.AutoStarts.Any(a => a.Enabled) ? "이번에만 종료해요. 다음 부팅 때 다시 실행돼요. 자동으로 실행되지 않게 하려면 '자동 실행 끄기'도 눌러 주세요." : null)) return;
+            Work.Run(W, "종료하는 중", () =>
             {
                 var errs = RunningScanner.Stop(g);
-                History.Add(new HistoryEntry { Kind = "지금 끄기", Title = g.Name, Detail = errs.Count == 0 ? "프로세스 " + g.Procs.Count + "개" : string.Join(" / ", errs) });
+                History.Add(new HistoryEntry { Kind = "지금 종료", Title = g.Name, Detail = errs.Count == 0 ? "프로세스 " + g.Procs.Count + "개" : string.Join(" / ", errs) });
                 return errs.Count == 0 ? null : string.Join("\n", errs);
             }, err =>
             {
-                if (err != null) Ask.Info("일부는 끄지 못했어요", err, "warn");
+                if (err != null) Ask.Info("일부는 종료하지 못했어요", err, "warn");
                 S.RescanRunning();
             });
         }
@@ -206,7 +206,7 @@ namespace FeatherClean.Pages
                 autos = mine;
             }
             var items = autos.Select(a => a.KindLabel + " · " + a.Name).ToList();
-            if (!Ask.Confirm("zzz", "다음부터 자동으로 켜지지 않게 할까요?", "등록은 지우지 않고 꺼 두기만 해요. '시작프로그램' 화면이나 '기록'에서 언제든 다시 켤 수 있어요.", items, "자동 실행 끄기")) return;
+            if (!Ask.Confirm("zzz", "다음부터 자동으로 켜지지 않게 할까요?", "항목은 그대로 두고 자동 실행만 꺼요. '시작프로그램' 화면이나 '기록'에서 언제든 다시 켤 수 있어요.", items, "자동 실행 끄기")) return;
             var errs = new List<string>();
             foreach (var a in autos)
             {
@@ -215,7 +215,7 @@ namespace FeatherClean.Pages
                 else errs.Add(a.Name + ": " + err);
             }
             if (errs.Count > 0) Ask.Info("일부는 끄지 못했어요", string.Join("\n", errs), "warn");
-            S.LastNote = "'" + g.Name + "' 자동 실행을 껐어요. 다음에 PC를 켤 때부터 뜨지 않아요.";
+            S.LastNote = "'" + g.Name + "' 자동 실행을 껐어요. 다음 부팅 때부터 실행되지 않아요.";
             S.Notify();
         }
     }

@@ -452,7 +452,7 @@ namespace FeatherClean.Core
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                if (ex.NativeErrorCode == 1223) return "취소됨 (관리자 승인 거절)";
+                if (ex.NativeErrorCode == 1223) return "취소됨 (사용자 계정 컨트롤에서 '아니요')";
                 return "실패 — " + ex.Message;
             }
             catch (Exception ex) { return "실패 — " + ex.Message; }
@@ -477,8 +477,8 @@ namespace FeatherClean.Core
         }
 
         /// <summary>
-        /// 스토어 앱 제거 — 윈도 패키지 관리자(PackageManager)를 직접 부름. PowerShell 같은 숨긴 명령은 쓰지 않음 (백신 오탐 방지).
-        /// 막히면 윈도 설정의 앱 목록을 열어 직접 지우게 안내
+        /// 스토어 앱 제거 — 윈도우 패키지 관리자(PackageManager)를 직접 부름. PowerShell 같은 숨긴 명령은 쓰지 않음 (백신 오탐 방지).
+        /// 막히면 윈도우 설정의 앱 목록을 열어 직접 지우게 안내
         /// </summary>
         private static string RemoveStoreApp(InstalledApp a, Action<string> status)
         {
