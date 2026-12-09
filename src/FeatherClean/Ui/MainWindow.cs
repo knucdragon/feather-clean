@@ -67,8 +67,19 @@ namespace FeatherClean.Ui
             catch { }
         }
 
+        private static void Detach(FrameworkElement e)
+        {
+            var p = e.Parent as Panel;
+            if (p != null) p.Children.Remove(e);
+            var d = e.Parent as Decorator;
+            if (d != null) d.Child = null;
+        }
+
         public void BuildShell()
         {
+            // 테마를 바꿔 다시 만들 때 이전 틀에서 떼어 냄 (안 그러면 '이미 다른 요소의 자식' 오류)
+            Detach(_nav);
+            Detach(_content);
             Background = Theme.B(Theme.Back);
             var root = new Grid();
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232) });

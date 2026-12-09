@@ -170,7 +170,15 @@ namespace FeatherClean
         {
             w.Navigate(id);
             Pump();
-            Save((FrameworkElement)w.Content, 1240, 820, name);
+            // CI 화면이 작아 창이 줄어들 수 있으므로 내용을 창에서 떼어 1240×820 크기로 찍음
+            var root = (FrameworkElement)w.Content;
+            w.Content = null;
+            var holder = new Border { Child = root, Width = 1240, Height = 820, Background = Theme.B(Theme.Back) };
+            TextElement.SetFontFamily(holder, Theme.Body);
+            TextOptions.SetTextFormattingMode(holder, TextFormattingMode.Ideal);
+            Save(holder, 1240, 820, name);
+            holder.Child = null;
+            w.Content = root;
         }
 
         /// <summary>창 밖 대화상자는 내용만 떼어 찍음</summary>
