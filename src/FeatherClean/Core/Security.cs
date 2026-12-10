@@ -316,15 +316,15 @@ namespace FeatherClean.Core
         }
     }
 
-    /// <summary>보안 프로그램을 지우기 전 브라우저 닫기 — 보안 프로그램 파일을 브라우저가 쥐고 있으면 덜 지워짐</summary>
+    /// <summary>브라우저 닫기 — 보안 프로그램을 지우거나 쿠키를 정리하기 전에 (브라우저가 파일을 쥐고 있으면 덜 지워짐)</summary>
     public static class Browsers
     {
-        private static readonly string[] Names = { "chrome", "msedge", "whale", "firefox", "iexplore", "opera", "brave" };
+        public static readonly string[] Names = { "chrome", "msedge", "whale", "firefox", "iexplore", "opera", "brave" };
 
-        public static List<string> Open()
+        public static List<string> Open(IEnumerable<string> only = null)
         {
             var names = new List<string>();
-            foreach (var n in Names)
+            foreach (var n in only ?? Names)
             {
                 Process[] ps = null;
                 try
@@ -338,7 +338,7 @@ namespace FeatherClean.Core
             return names;
         }
 
-        private static string Friendly(string n)
+        public static string Friendly(string n)
         {
             switch (n)
             {
@@ -348,31 +348,52 @@ namespace FeatherClean.Core
                 case "firefox": return "파이어폭스";
                 case "iexplore": return "인터넷 익스플로러";
                 case "opera": return "오페라";
-                default: return "브레이브";
+                case "brave": return "브레이브";
+                default: return n;
             }
         }
 
-        /// <summary>창 닫기 요청만 보냄(강제 종료 안 함) — 열린 탭은 브라우저가 다음에 되살려 줌</summary>
-        public static int Close(int waitMs = 8000)
+        /// <summary>
+        /// 창 닫기 요청을 보내고 기다림(열린 탭은 브라우저가 다음에 되살려 줌).
+        /// 창은 다 닫혔는데 백그라운드에 남은 브라우저 프로세스는 끝냄. 아직 창이 열린 브라우저 수를 돌려줌
+        /// </summary>
+        public static int Close(IEnumerable<string> only = null, int waitMs = 8000)
         {
-            foreach (var n in Names)
-            {
-                Process[] ps = null;
-                try
-                {
-                    ps = Process.GetProcessesByName(n);
-                    foreach (var p in ps) { try { if (p.MainWindowHandle != IntPtr.Zero) p.CloseMainWindow(); } catch { } }
-                }
-                catch { }
-                finally { if (ps != null) foreach (var p in ps) p.Dispose(); }
-            }
+            var names = (only ?? Names).ToList();
+            foreach (var n in names) ForEach(n, p => { if (p.MainWindowHandle != IntPtr.Zero) p.CloseMainWindow(); });
             var until = DateTime.Now.AddMilliseconds(waitMs);
             while (DateTime.Now < until)
             {
-                if (Open().Count == 0) return 0;
+                if (Open(names).Count == 0) return 0;
+                if (names.All(n => !HasWindow(n))) break;
                 Thread.Sleep(400);
             }
-            return Open().Count;
+            int stillOpen = 0;
+            foreach (var n in names)
+            {
+                if (HasWindow(n)) { stillOpen++; continue; }
+                ForEach(n, p => { try { p.Kill(); p.WaitForExit(3000); } catch { } }); // 창 없이 백그라운드에만 남은 것
+            }
+            return stillOpen;
+        }
+
+        private static bool HasWindow(string n)
+        {
+            bool any = false;
+            ForEach(n, p => { if (p.MainWindowHandle != IntPtr.Zero) any = true; });
+            return any;
+        }
+
+        private static void ForEach(string n, Action<Process> a)
+        {
+            Process[] ps = null;
+            try
+            {
+                ps = Process.GetProcessesByName(n);
+                foreach (var p in ps) { try { a(p); } catch { } }
+            }
+            catch { }
+            finally { if (ps != null) foreach (var p in ps) p.Dispose(); }
         }
     }
 

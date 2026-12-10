@@ -7,7 +7,7 @@ using System.Text;
 
 namespace FeatherClean.Core
 {
-    public enum UndoKind { None, StartupOn, TaskOn, ServiceStart, StoreTaskOn }
+    public enum UndoKind { None, StartupOn, TaskOn, ServiceStart, StoreTaskOn, MenuOn, CookieRestore }
 
     public sealed class HistoryEntry
     {

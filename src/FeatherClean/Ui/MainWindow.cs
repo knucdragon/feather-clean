@@ -20,9 +20,10 @@ namespace FeatherClean.Ui
         private readonly Dictionary<string, PageBase> _pages = new Dictionary<string, PageBase>();
         private PageBase _current;
         private Border _sidebar;
+        private ScrollViewer _navScroll;
         private bool _renderQueued;
 
-        public static readonly string[] Order = { "home", "clean", "space", "startup", "running", "apps", "security", "history" };
+        public static readonly string[] Order = { "home", "clean", "space", "startup", "running", "menu", "apps", "updates", "security", "browser", "history" };
         // 왼쪽 메뉴 묶음 — 하려는 일 기준 (공간을 비우고 싶다 / 빠르게 하고 싶다 / 프로그램을 정리하고 싶다)
         private static readonly Dictionary<string, string> Sections = new Dictionary<string, string>
         {
@@ -49,6 +50,9 @@ namespace FeatherClean.Ui
             _pages["clean"] = new CleanPage(this);
             _pages["apps"] = new AppsPage(this);
             _pages["security"] = new SecurityPage(this);
+            _pages["updates"] = new UpdatesPage(this);
+            _pages["menu"] = new MenuPage(this);
+            _pages["browser"] = new BrowserPage(this);
             _pages["running"] = new RunningPage(this);
             _pages["startup"] = new StartupPage(this);
             _pages["space"] = new SpacePage(this);
@@ -95,7 +99,7 @@ namespace FeatherClean.Ui
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232) });
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var side = new DockPanel { LastChildFill = false };
+            var side = new DockPanel { LastChildFill = true };
             var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 22, 12, 22) };
             var logo = Emo.Img("m-happy", 38);
             try
@@ -114,16 +118,13 @@ namespace FeatherClean.Ui
             DockPanel.SetDock(brand, Dock.Top);
             side.Children.Add(brand);
 
-            _nav.Margin = new Thickness(12, 0, 12, 0);
-            DockPanel.SetDock(_nav, Dock.Top);
-            side.Children.Add(_nav);
-
             var bottom = new StackPanel { Margin = new Thickness(14, 0, 14, 16) };
             if (!Env.IsAdmin)
             {
                 var adm = new StackPanel();
                 adm.Children.Add(U.H(Emo.Img("key", 16), U.M(U.T("일반 권한으로 실행 중", 12.5, FontWeights.SemiBold), 6, 0, 0, 0)));
                 var d = U.Sub("윈도우 임시 파일, 서비스, 모든 사용자 항목은 관리자 권한이 있어야 정리돼요.", 11.5, true);
+                d.MaxHeight = 60;
                 d.Margin = new Thickness(0, 4, 0, 8);
                 adm.Children.Add(d);
                 var b = U.Btn("관리자 권한으로 다시 열기", RelaunchAdmin, "Soft");
@@ -143,6 +144,12 @@ namespace FeatherClean.Ui
             bottom.Children.Add(ver);
             DockPanel.SetDock(bottom, Dock.Bottom);
             side.Children.Add(bottom);
+
+            // 메뉴가 많아 창이 낮으면 메뉴만 스크롤 (아래 권한·테마 줄은 늘 보이게)
+            _nav.Margin = new Thickness(12, 0, 12, 8);
+            if (_navScroll != null) _navScroll.Content = null;
+            _navScroll = new ScrollViewer { Content = _nav, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
+            side.Children.Add(_navScroll);
 
             _sidebar = new Border { Background = Theme.B(Theme.Paper), BorderBrush = Theme.B(Theme.Line), BorderThickness = new Thickness(0, 0, 1, 0), Child = side };
             root.Children.Add(_sidebar);
@@ -240,7 +247,7 @@ namespace FeatherClean.Ui
                     if (sec.Length > 0)
                     {
                         var h = U.T(sec, 11.5, FontWeights.Bold, Theme.B(Theme.Faint));
-                        h.Margin = new Thickness(12, 14, 0, 4);
+                        h.Margin = new Thickness(12, 12, 0, 3);
                         _nav.Children.Add(h);
                     }
                     else _nav.Children.Add(new Border { Height = 1, Background = Theme.B(Theme.Line), Margin = new Thickness(10, 12, 10, 10) });
@@ -272,7 +279,7 @@ namespace FeatherClean.Ui
             var b = new Border
             {
                 Child = g,
-                Padding = new Thickness(12, 10, 10, 10),
+                Padding = new Thickness(12, 8, 10, 8),
                 Margin = new Thickness(0, 0, 0, 2),
                 CornerRadius = new CornerRadius(12),
                 Background = selected ? Theme.B(Theme.AccentSoft) : Brushes.Transparent,

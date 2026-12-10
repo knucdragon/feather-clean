@@ -155,6 +155,7 @@ namespace FeatherClean.Pages
                     var b = U.Btn(f.ActionText ?? "보기", () =>
                     {
                         if (target == "power") Shell.Open("ms-settings:powersleep");
+                        else if (target == "browser-ext") { BrowserPage.Tab = 1; W.Navigate("browser"); }
                         else W.Navigate(target);
                     }, "Ghost");
                     b.FontSize = 12;

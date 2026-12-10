@@ -30,6 +30,9 @@ namespace FeatherClean
             s.Junk = Junk(s.Apps);
             s.Space = Space();
             s.Dups = Dups();
+            s.Menus = Menus();
+            Browsers(s);
+            s.Updates = Updates(s.Apps);
             s.Traces = new List<SecurityTrace>
             {
                 new SecurityTrace { Kind = TraceKind.Certificate, Title = "INTEREZEN CA", Owner = "IPinside", Thumbprint = "DEMO1", Machine = true, Detail = "모든 사용자 인증서 저장소 · 2021.06.09~2041.06.04" },
@@ -37,6 +40,81 @@ namespace FeatherClean
                 new SecurityTrace { Kind = TraceKind.Folder, Title = "DreamSecurity", Owner = "MagicLine4NX", Path = @"C:\Program Files (x86)\DreamSecurity", Machine = true, Size = 23 * MB, Detail = @"C:\Program Files (x86)\DreamSecurity" },
             };
             return s;
+        }
+
+        private static List<MenuEntry> Menus()
+        {
+            Func<string, string, string, string, string, bool, MenuEntry> m = (name, pub, file, kind, where, on) =>
+            {
+                var e = new MenuEntry { Key = "demo|" + name, Name = name, Publisher = pub, File = file, Enabled = on };
+                if (kind == "x") e.Clsid = "{00000000-0000-0000-0000-00000000000" + (name.Length % 10) + "}"; else e.VerbPaths.Add(@"*\shell\" + name);
+                foreach (var w in where.Split(',')) e.Where.Add(w);
+                return e;
+            };
+            var l = new List<MenuEntry>
+            {
+                m("Bandizip", "Bandisoft.com", @"C:\Program Files\Bandizip\bdzshl64.dll", "x", "파일,폴더", true),
+                m("Code(으)로 열기", "Microsoft Corporation", @"C:\Users\me\AppData\Local\Programs\Microsoft VS Code\Code.exe", "v", "파일,폴더,폴더 빈 곳", true),
+                m("Git Bash Here", "The Git Development Community", @"C:\Program Files\Git\git-bash.exe", "v", "폴더,폴더 빈 곳", true),
+                m("알약으로 검사하기", "ESTsoft Corp.", @"C:\Program Files\ESTsoft\ALYac\AYShellExt.dll", "x", "파일,폴더", false),
+                m("NVIDIA 제어판", "NVIDIA Corporation", @"C:\Windows\System32\nvcplui.exe", "v", "바탕 화면", true),
+                m("Notepad++로 편집", "Notepad++", @"C:\Program Files\Notepad++\NppShell.dll", "x", "파일", true),
+            };
+            l[1].Publisher = "Microsoft Corporation"; l[1].IsWindows = false;
+            l[4].IsWindows = false;
+            var cp = new MenuEntry { Key = "demo|copilot", Clsid = "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}", Name = "Copilot에 물어보기", Publisher = "Microsoft", Packaged = true, IsWindows = true };
+            cp.Where.Add("파일");
+            l.Add(cp);
+            return l;
+        }
+
+        private static void Browsers(AppState s)
+        {
+            var chrome = new BrowserProfile { Browser = "chrome", BrowserName = "크롬", Process = "chrome", Exe = "chrome.exe", Scheme = "chrome", DirName = "Default", Name = null, Dir = @"C:\demo\chrome" };
+            var edge = new BrowserProfile { Browser = "edge", BrowserName = "엣지", Process = "msedge", Exe = "msedge.exe", Scheme = "edge", DirName = "Default", Name = null, Dir = @"C:\demo\edge" };
+            var whale = new BrowserProfile { Browser = "whale", BrowserName = "웨일", Process = "whale", Exe = "whale.exe", Scheme = "whale", DirName = "Default", Name = null, Dir = @"C:\demo\whale" };
+            s.Profiles = new List<BrowserProfile> { chrome, edge, whale };
+            var now = DateTime.Now;
+            s.Extensions = new List<BrowserExtension>
+            {
+                new BrowserExtension { Profile = chrome, Id = "a1", Name = "Easy Weather Tab", Description = "새 탭에서 날씨와 검색을 한 번에", Version = "3.2.1", FromStore = false, ChangesSearch = true, AllSites = true, Installed = now.AddDays(-40) },
+                new BrowserExtension { Profile = chrome, Id = "a2", Name = "PDF Converter Online", Description = "PDF를 Word로 바꿔요", Version = "1.0.4", Enabled = false, Installed = now.AddDays(-400), LastActivity = now.AddDays(-380) },
+                new BrowserExtension { Profile = chrome, Id = "a3", Name = "네이버 영어사전", Description = "단어를 두 번 눌러 뜻을 봐요", Version = "2.1.0", Installed = now.AddDays(-700), LastActivity = now.AddDays(-260), AllSites = true },
+                new BrowserExtension { Profile = chrome, Id = "a4", Name = "Google 문서 오프라인", Description = "인터넷 없이 문서를 편집해요", Version = "1.92.1", ByDefault = true, Installed = now.AddDays(-900), LastActivity = now.AddDays(-2) },
+                new BrowserExtension { Profile = chrome, Id = "a5", Name = "uBlock Origin", Description = "광고를 가려 줘요", Version = "1.61.0", AllSites = true, Installed = now.AddDays(-300), LastActivity = now.AddDays(-1) },
+                new BrowserExtension { Profile = edge, Id = "b1", Name = "회사 SSO", Description = "회사 시스템에 한 번에 로그인", Version = "5.0", ByPolicy = true, FromStore = false, Installed = now.AddDays(-120) },
+                new BrowserExtension { Profile = whale, Id = "c1", Name = "파파고 번역", Description = "웹 페이지를 번역해요", Version = "2.4.0", Installed = now.AddDays(-200), LastActivity = now.AddDays(-30) },
+            };
+            var r = new CookieReport();
+            r.Sources.Add(new CookieSource { Profile = chrome, Count = 1284 });
+            r.Sources.Add(new CookieSource { Profile = whale, Count = 312 });
+            r.Sources.Add(new CookieSource { Profile = edge, Error = "엣지가 열려 있어서 읽지 못했어요" });
+            Action<string, long, bool, string> site = (d, n, keep, b) => { var c = new CookieSite { Site = d, Count = n, Keep = keep }; foreach (var x in b.Split(',')) c.Browsers.Add(x); r.Sites.Add(c); };
+            site("google.com", 214, true, "크롬,웨일");
+            site("naver.com", 166, true, "크롬,웨일");
+            site("youtube.com", 58, true, "크롬");
+            site("kakao.com", 31, true, "크롬");
+            site("doubleclick.net", 188, false, "크롬,웨일");
+            site("coupang.com", 92, false, "크롬");
+            site("criteo.com", 77, false, "크롬");
+            site("tistory.com", 64, false, "크롬,웨일");
+            site("adnxs.com", 61, false, "크롬");
+            site("11st.co.kr", 40, false, "웨일");
+            site("hometax.go.kr", 22, false, "크롬");
+            s.Cookies = r;
+        }
+
+        private static UpdateReport Updates(List<InstalledApp> apps)
+        {
+            var r = new UpdateReport { Checked = DateTime.Now.AddMinutes(-3) };
+            Action<string, string, string, string, string> u = (n, id, cur, av, src) => r.Items.Add(new AppUpdate { Name = n, Id = id, Current = cur, Available = av, Source = src, App = apps.FirstOrDefault(a => a.Name.StartsWith(n.Split(' ')[0])) });
+            u("Google Chrome", "Google.Chrome", "131.0.6778.86", "131.0.6778.140", "winget");
+            u("카카오톡", "Kakao.KakaoTalk", "4.2.1.4089", "4.2.3.4120", "winget");
+            u("Notepad++", "Notepad++.Notepad++", "8.7.1", "8.7.4", "winget");
+            u("7-Zip 24.08 (x64)", "7zip.7zip", "24.08", "24.09", "winget");
+            u("Zoom Workplace", "Zoom.Zoom", "< 6.2.0", "6.3.0.52884", "winget");
+            r.Items.Add(new AppUpdate { Name = "Microsoft Visual C++ 2015-2022 Redistributable (x64)", Id = "Microsoft.VCRedist.2015+…", Current = "14.38.33135.0", Available = "14.42.34433.0", Source = "winget", Truncated = true });
+            return r;
         }
 
         private static InstalledApp A(List<InstalledApp> list, string name, string pub, double mb, string ver, int daysAgo, string loc = null)

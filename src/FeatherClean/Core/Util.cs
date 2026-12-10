@@ -26,6 +26,18 @@ namespace FeatherClean.Core
         }
 
         public static string Count(int n) { return n.ToString("N0"); }
+        public static string Count(long n) { return n.ToString("N0"); }
+
+        /// <summary>받침에 따라 조사를 고름 — J("크롬", "이", "가") → "크롬이", J("엣지", "이", "가") → "엣지가"</summary>
+        public static string J(string word, string withFinal, string withoutFinal)
+        {
+            if (string.IsNullOrEmpty(word)) return word;
+            char c = word[word.Length - 1];
+            bool final;
+            if (c >= 0xAC00 && c <= 0xD7A3) final = (c - 0xAC00) % 28 != 0;
+            else final = "013678LMNlmn".IndexOf(c) >= 0; // 숫자·영문은 읽는 소리 기준으로 대강
+            return word + (final ? withFinal : withoutFinal);
+        }
 
         public static string Ago(DateTime t)
         {

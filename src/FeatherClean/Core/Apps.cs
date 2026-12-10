@@ -260,7 +260,7 @@ namespace FeatherClean.Core
             catch { return true; }
         }
 
-        private static string RootFolder(string full)
+        public static string RootFolder(string full)
         {
             try
             {
@@ -340,7 +340,7 @@ namespace FeatherClean.Core
             return string.CompareOrdinal(x, y);
         }
 
-        private static XmlDocument LoadManifest(string loc)
+        public static XmlDocument LoadManifest(string loc)
         {
             try
             {

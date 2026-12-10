@@ -30,6 +30,9 @@
     <Reference Include="System.Management" />
     <Reference Include="System.ServiceProcess" />
     <Reference Include="Microsoft.CSharp" />
+    <!-- 예약 정리 알림(알림 영역 풍선) — 윈도우에 들어 있는 것을 씀 -->
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

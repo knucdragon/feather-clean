@@ -22,6 +22,13 @@ namespace FeatherClean.Ui
 
         public bool ScanningApps, ScanningStartup, ScanningRunning, ScanningJunk, ScanningSpace, ScanningDups, ScanningSecurity;
         public List<SecurityTrace> Traces;  // 보안 프로그램이 남긴 인증서·폴더
+        public List<MenuEntry> Menus;                 // 오른쪽 클릭 메뉴
+        public List<BrowserProfile> Profiles;         // 브라우저 프로필
+        public List<BrowserExtension> Extensions;     // 브라우저 확장 프로그램
+        public CookieReport Cookies;                  // 사이트별 쿠키 (브라우저를 닫아야 읽힘 — 화면을 열 때 읽음)
+        public UpdateReport Updates;                  // winget 업데이트 (인터넷을 씀 — 화면을 열 때 확인)
+        public bool ScanningMenus, ScanningExtensions, ScanningCookies, ScanningUpdates;
+        public CancellationTokenSource UpdateCts;
         public string SpaceProgress = "", DupProgress = "";
         public string LastNote;          // 홈 화면 띠에 보일 최근 결과
         public bool Demo;                // 화면 점검용 시험 자료
@@ -120,6 +127,8 @@ namespace FeatherClean.Ui
                 if (junk) StartJunk();
                 if (running) StartRunning();
                 StartSecurity();
+                StartMenus();
+                StartExtensions();
             });
         }
 
@@ -193,6 +202,56 @@ namespace FeatherClean.Ui
             Run("보안 프로그램 흔적", () => { Traces = SecurityTraces.Scan(Apps, Startups); }, () => ScanningSecurity = false);
         }
 
+        public void RescanMenus()
+        {
+            if (Demo || ScanningMenus) return;
+            StartMenus();
+        }
+
+        private void StartMenus()
+        {
+            ScanningMenus = true; Notify();
+            Run("오른쪽 클릭 메뉴", () => { Menus = ContextMenus.Scan(); }, () => ScanningMenus = false);
+        }
+
+        public void RescanExtensions()
+        {
+            if (Demo || ScanningExtensions) return;
+            StartExtensions();
+        }
+
+        private void StartExtensions()
+        {
+            ScanningExtensions = true; Notify();
+            Run("확장 프로그램", () =>
+            {
+                var prof = BrowserProfiles.All();
+                Profiles = prof;
+                Extensions = ExtensionScanner.Scan(prof);
+            }, () => ScanningExtensions = false);
+        }
+
+        public void RescanCookies()
+        {
+            if (Demo || ScanningCookies) return;
+            ScanningCookies = true; Notify();
+            Run("쿠키", () =>
+            {
+                var prof = BrowserProfiles.All();
+                Profiles = prof;
+                Cookies = CookieCleaner.Scan(prof);
+            }, () => ScanningCookies = false);
+        }
+
+        public void CheckUpdates()
+        {
+            if (Demo || ScanningUpdates) return;
+            ScanningUpdates = true; Notify();
+            var cts = new CancellationTokenSource();
+            UpdateCts = cts;
+            Run("업데이트 확인", () => { var r = Winget.Check(Apps, cts.Token); if (!cts.IsCancellationRequested) Updates = r; }, () => ScanningUpdates = false);
+        }
+
         public void ScanSpace(string root)
         {
             if (Demo) return;
@@ -224,7 +283,19 @@ namespace FeatherClean.Ui
         public List<Finding> Findings()
         {
             if (Info == null) return new List<Finding>();
-            return Diagnose.Run(Info, JunkAll, Startups, Apps, Running);
+            var f = Diagnose.Run(Info, JunkAll, Startups, Apps, Running);
+            var ext = Extensions;
+            if (ext != null)
+            {
+                int ad = ext.Count(e => e.Level == 0);
+                if (ad > 0)
+                {
+                    var names = string.Join(", ", ext.Where(e => e.Level == 0).Select(e => e.Name).Take(3));
+                    f.Add(new Finding { Level = Level.Warn, Title = "광고형일 수 있는 브라우저 확장이 " + ad + "개 있어요", Detail = names + ". 검색 엔진·새 탭을 바꾸거나 공식 스토어가 아닌 곳에서 설치된 확장이에요.", Action = "browser-ext", ActionText = "확장 프로그램 보기" });
+                    f = f.OrderBy(x => x.Level).ToList();
+                }
+            }
+            return f;
         }
     }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 깃털클리너 설치 파일 (사용자별 설치, 관리자 권한 불필요). 자동 실행 등록 없음: 켤 때만 동작하고 뒤에 남아 돌지 않음 -->
+<!-- 깃털클리너 설치 파일 (사용자별 설치, 관리자 권한 불필요). 자동 실행 등록 없음: 쓸 때만 켜지고 상주하지 않음. 예약 정리를 켜면 작업 스케줄러에 작업 하나만 등록됨 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="깃털클리너" Manufacturer="깃털x" Version="$(var.Version)"
            UpgradeCode="8C947D83-597A-4B3E-909B-AEDEAA053C68" Scope="perUser" Language="1042" Codepage="949">
@@ -26,7 +26,7 @@
         <RemoveFolder Id="RmInstall" Directory="INSTALLFOLDER" On="uninstall" />
       </Component>
       <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="187F3FC3-C2B9-4BA8-9633-1620058734C0">
-        <Shortcut Id="StartMenuShortcut" Name="깃털클리너" Description="광고 없는 PC 정리 (청소, 프로그램 삭제, 켜질 때, 떠 있는 프로그램)"
+        <Shortcut Id="StartMenuShortcut" Name="깃털클리너" Description="광고 없는 PC 정리 (청소, 프로그램 삭제, 시작프로그램, 상주 프로그램)"
                   Target="[INSTALLFOLDER]FeatherClean.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
         <RegistryValue Root="HKCU" Key="Software\FeatherClean" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
       </Component>
@@ -42,8 +42,11 @@
 
     <!-- 설치가 끝나면 바로 실행 -->
     <CustomAction Id="LaunchApp" FileRef="MainExeFile" ExeCommand="" Execute="immediate" Return="asyncNoWait" />
+    <!-- 지울 때 예약 정리 작업도 함께 지움 (업데이트로 다시 설치할 때는 그대로 둠). 창 없이 프로그램이 직접 지움 -->
+    <CustomAction Id="RemoveAutoCleanTask" FileRef="MainExeFile" ExeCommand="/remove-task" Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="LaunchApp" After="InstallFinalize" Condition="NOT REMOVE AND UILevel &gt;= 4" />
+      <Custom Action="RemoveAutoCleanTask" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
   </Package>
 </Wix>

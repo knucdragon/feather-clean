@@ -32,6 +32,21 @@ namespace FeatherClean
             foreach (var a in args) if (a.StartsWith("/page=", StringComparison.OrdinalIgnoreCase)) page = a.Substring(6);
             int si = Array.FindIndex(args, a => string.Equals(a, "/smoke", StringComparison.OrdinalIgnoreCase));
             if (si >= 0 && si + 1 < args.Length) return Smoke.Run(args[si + 1]);
+            // 프로그램을 지울 때 설치 파일이 부름 — 예약 정리 작업만 지우고 끝남
+            if (args.Any(x => string.Equals(x, "/remove-task", StringComparison.OrdinalIgnoreCase))) { AutoClean.Disable(); return 0; }
+            // 예약 정리 — 작업 스케줄러가 부름. 창 없이 정리하고 (켜 두었으면) 알림만 잠깐 띄우고 끝남
+            if (args.Any(x => string.Equals(x, AutoClean.Arg, StringComparison.OrdinalIgnoreCase)))
+            {
+                using (var once = new Mutex(false, "Local\\FeatherClean-AutoClean-" + Environment.UserName))
+                {
+                    if (!once.WaitOne(0)) return 0;
+                    Log.Write("예약 정리 시작 v" + MainWindow.Version);
+                    var freed = AutoClean.Run();
+                    AutoClean.ShowNotice(freed);
+                    once.ReleaseMutex();
+                }
+                return 0;
+            }
 
             bool first;
             var mutex = new Mutex(true, "Local\\FeatherClean-" + Environment.UserName, out first);
@@ -227,6 +242,9 @@ namespace FeatherClean
                     state.Apps = allApps.Where(a => !a.IsSecurityModule || a.Name.StartsWith("AhnLab")).ToList();
                     Page(w, "security", "light-26-security-traces");
                     state.Apps = allApps;
+                    BrowserPage.Tab = 1;
+                    Page(w, "browser", "light-27-browser-extensions");
+                    BrowserPage.Tab = 0;
 
                     Dlg(SandboxDialog.Make(w), "light-31-dialog-sandbox");
                     var info = state.Info;
@@ -296,6 +314,8 @@ namespace FeatherClean
             Check("보안 폴더: 인증서 폴더(NPKI)가 든 곳은 건드리지 않음", SecurityTraces.HoldsCertificates(Path.GetDirectoryName(pki)) && !SecurityTraces.HoldsCertificates(plain));
             Check("규칙: 회사 DRM(Document SAFER)은 보안 모듈 아님", Kb.Match(Kb.Apps, "MarkAny Document SAFER", "MarkAny", null).Priority == 9);
 
+            NewFeatureTests();
+
             Check("크기 표기", Fmt.Size(1536L * 1024 * 1024).Contains("1.5") && Fmt.Size(0) != null);
             var x = new XxHash64();
             var data = Encoding.ASCII.GetBytes("abc");
@@ -326,6 +346,132 @@ namespace FeatherClean
             Check("중복: 같은 파일 2개만 한 묶음", groups.Count == 1 && groups[0].Files.Count == 2 && groups[0].Files.All(z => z.Path.Contains("same")));
             Check("중복: 바이트 비교", DupFinder.SameBytes(Path.Combine(dir, "a", "same.bin"), Path.Combine(dir, "b", "same (1).bin")) && !DupFinder.SameBytes(Path.Combine(dir, "a", "same.bin"), Path.Combine(dir, "b", "near.bin")));
             if (groups.Count == 1) Check("중복: 이름에 (1) 붙은 쪽을 사본으로", groups[0].Files.First(z => z.Advice == DupAdvice.Keep).Path.EndsWith("same.bin"));
+        }
+
+        // ───── 새 기능(쿠키·확장·업데이트·메뉴·예약 정리) 시험 — CI 컴퓨터에서 만든 시험 자료로만 ─────
+        private static void NewFeatureTests()
+        {
+            Line("── 새 기능 시험");
+            // JSON
+            var j = MiniJson.Object("{\"a\":{\"b\":[1,2,{\"c\":\"\\uD55C\\uAE00\"}]},\"t\":true,\"n\":null,\"x\":-1.5e2}");
+            Check("JSON 읽기", j != null && MiniJson.Str(((List<object>)MiniJson.Get(j, "a.b"))[2], "c") == "한글" && MiniJson.Bool(j, "t") == true && MiniJson.Num(j, "x") == -150);
+
+            // 쿠키 사이트 묶기
+            Check("쿠키: 사이트 묶기", CookieCleaner.SiteOf(".mail.google.com") == "google.com" && CookieCleaner.SiteOf("www.hometax.go.kr") == "hometax.go.kr"
+                && CookieCleaner.SiteOf(".yu.ac.kr") == "yu.ac.kr" && CookieCleaner.SiteOf("www.gov.kr") == "gov.kr" && CookieCleaner.SiteOf("localhost") == "localhost" && CookieCleaner.SiteOf("192.168.0.1") == "192.168.0.1");
+            Check("조사 고르기", Fmt.J("크롬", "이", "가") == "크롬이" && Fmt.J("엣지", "이", "가") == "엣지가" && Fmt.J("파이어폭스", "이", "가") == "파이어폭스가");
+
+            // 쿠키 지우기 — 윈도우 내장 SQLite로 시험 쿠키 파일을 만들어 지우고 되돌림
+            if (Sqlite.Available)
+            {
+                try
+                {
+                    var prof = new BrowserProfile { Browser = "chrome", BrowserName = "크롬", Process = "featherclean-test-none", Exe = "chrome.exe", Scheme = "chrome", DirName = "Default", Dir = Path.Combine(_out, "cookie-test", "Default") };
+                    Directory.CreateDirectory(Path.Combine(prof.Dir, "Network"));
+                    var file = Path.Combine(prof.Dir, "Network", "Cookies");
+                    if (File.Exists(file)) File.Delete(file);
+                    using (var db = Sqlite.Open(file, true, true))
+                    {
+                        db.Exec("CREATE TABLE cookies (host_key TEXT NOT NULL, name TEXT NOT NULL, value TEXT)");
+                        foreach (var h in new[] { ".google.com", "accounts.google.com", ".doubleclick.net", ".naver.com", "ads.example.co.kr" })
+                            for (int i = 0; i < 3; i++) db.Exec("INSERT INTO cookies VALUES (?1, ?2, 'v')", h, "c" + i);
+                    }
+                    var rep = CookieCleaner.Scan(new List<BrowserProfile> { prof });
+                    Check("쿠키: 사이트별로 셈 (" + string.Join(", ", rep.Sites.Select(x => x.Site + " " + x.Count)) + ")", rep.Sources[0].Error == null && rep.Total == 15 && rep.Sites.First(x => x.Site == "google.com").Count == 6);
+                    string err, bak;
+                    int n = CookieCleaner.Clean(prof, new HashSet<string>(new[] { "google.com", "naver.com" }, StringComparer.OrdinalIgnoreCase), out err, out bak);
+                    var after = CookieCleaner.Scan(new List<BrowserProfile> { prof });
+                    Check("쿠키: 남길 사이트만 남김 (지운 " + n + "개" + (err != null ? ", " + err : "") + ")", err == null && n == 6 && after.Total == 9 && after.Sites.All(x => x.Site == "google.com" || x.Site == "naver.com"));
+                    Check("쿠키: 지우기 전 백업", bak != null && File.Exists(Path.Combine(bak, "Cookies")));
+                    var rerr = CookieCleaner.Restore(bak);
+                    Check("쿠키: 백업으로 되돌림", rerr == null && CookieCleaner.Scan(new List<BrowserProfile> { prof }).Total == 15);
+                }
+                catch (Exception ex) { Fail("쿠키 시험: " + ex); }
+            }
+            else Line("이 CI에는 winsqlite3이 없어 쿠키 시험을 건너뜀");
+
+            // 확장 프로그램 — 시험 프로필
+            try
+            {
+                var dir = Path.Combine(_out, "ext-test", "Default");
+                var id = "abcdefghijklmnopabcdefghijklmnop";
+                var vdir = Path.Combine(dir, "Extensions", id, "1.2.3_0");
+                Directory.CreateDirectory(Path.Combine(vdir, "_locales", "ko"));
+                File.WriteAllText(Path.Combine(vdir, "manifest.json"), "{\"name\":\"__MSG_appName__\",\"version\":\"1.2.3\",\"default_locale\":\"en\",\"chrome_settings_overrides\":{\"search_provider\":{\"name\":\"x\"}},\"host_permissions\":[\"<all_urls>\"]}");
+                File.WriteAllText(Path.Combine(vdir, "_locales", "ko", "messages.json"), "{\"appName\":{\"message\":\"시험 확장\"}}", new UTF8Encoding(true));
+                File.WriteAllText(Path.Combine(dir, "Preferences"), "{\"extensions\":{}}");
+                File.WriteAllText(Path.Combine(dir, "Secure Preferences"), "{\"extensions\":{\"settings\":{\"" + id + "\":{\"location\":4,\"from_webstore\":false,\"state\":0,\"install_time\":\"13300000000000000\"}}}}");
+                var prof = new BrowserProfile { Browser = "chrome", BrowserName = "크롬", Process = "chrome", Exe = "chrome.exe", Scheme = "chrome", DirName = "Default", Dir = dir };
+                var ex = ExtensionScanner.Scan(new List<BrowserProfile> { prof });
+                var e = ex.FirstOrDefault();
+                Check("확장: 이름(_locales)·꺼짐·스토어 밖·검색 바꿈 읽기", e != null && e.Name == "시험 확장" && !e.Enabled && !e.FromStore && e.ChangesSearch && e.AllSites && e.Level == 0 && e.Installed.Year == 2022);
+            }
+            catch (Exception ex) { Fail("확장 시험: " + ex); }
+
+            // winget 표 읽기 — 한국어·영어, '<' 버전, 잘린 ID, 요약 줄
+            var ko = "   - \r   \\ \r이름                      ID                          버전          사용 가능      원본\n" +
+                     "-----------------------------------------------------------------------------------------------\n" +
+                     "Google Chrome             Google.Chrome               131.0.6778.86 131.0.6778.140 winget\n" +
+                     "카카오톡                  Kakao.KakaoTalk             4.2.1.4089    4.2.3.4120     winget\n" +
+                     "Zoom Workplace            Zoom.Zoom                   < 6.2.0       6.3.0.52884    winget\n" +
+                     "Microsoft Visual C++ 20…  Microsoft.VCRedist.2015+.x… 14.38.33135.0 14.42.34433.0  winget\n" +
+                     "4개 업그레이드를 사용할 수 있습니다.\n";
+            var up = Winget.Parse(ko);
+            Check("winget 표(한국어) 읽기: " + string.Join(" / ", up.Select(u => u.Id + " " + u.Current + "→" + u.Available)),
+                up.Count == 4 && up[1].Name == "카카오톡" && up[1].Id == "Kakao.KakaoTalk" && up[2].Current == "< 6.2.0" && up[3].Truncated && !up[0].Truncated && up[0].Source == "winget");
+            var en = "Name               Id                    Version   Available Source\n----------------------------------------------------------------\nNotepad++ (64-bit) Notepad++.Notepad++   8.7.1     8.7.4     winget\n1 upgrades available.\n";
+            var up2 = Winget.Parse(en);
+            Check("winget 표(영어) 읽기", up2.Count == 1 && up2[0].Name == "Notepad++ (64-bit)" && up2[0].Id == "Notepad++.Notepad++" && up2[0].Available == "8.7.4");
+            Check("winget 표: 업데이트 없음", Winget.Parse("사용 가능한 업그레이드를 찾을 수 없습니다.\n").Count == 0);
+
+            // 오른쪽 클릭 메뉴 — 이 사용자 설정에 시험 명령을 만들어 끄고 켬
+            try
+            {
+                const string verbPath = @"Software\Classes\*\shell\FeatherCleanSmoke";
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(verbPath))
+                {
+                    k.SetValue("", "깃털 시험 메뉴");
+                    using (var c = k.CreateSubKey("command")) c.SetValue("", "\"" + Path.Combine(Environment.SystemDirectory, "notepad.exe") + "\" \"%1\"");
+                }
+                var menus = ContextMenus.Scan();
+                var m = menus.FirstOrDefault(x => x.Name == "깃털 시험 메뉴");
+                Check("메뉴: 시험 명령 찾음 (전체 " + menus.Count + "개, Windows 기본 " + menus.Count(x => x.IsWindows) + "개)", m != null && m.Enabled && m.Where.Contains("파일"));
+                if (m != null)
+                {
+                    var e1 = ContextMenus.SetEnabled(m, false);
+                    var m2 = ContextMenus.Scan().FirstOrDefault(x => x.Name == "깃털 시험 메뉴");
+                    Check("메뉴: 끄기 (LegacyDisable)", e1 == null && m2 != null && !m2.Enabled);
+                    var e2 = ContextMenus.SetEnabled(m2, true);
+                    var m3 = ContextMenus.Scan().FirstOrDefault(x => x.Name == "깃털 시험 메뉴");
+                    Check("메뉴: 다시 켜기", e2 == null && m3 != null && m3.Enabled);
+                }
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(verbPath, false);
+                var fake = new MenuEntry { Key = "x|t", Clsid = "{00000000-0000-0000-0000-0000FEA7C1EA}", Name = "시험 셸 확장" };
+                var b1 = ContextMenus.SetEnabled(fake, false);
+                bool blocked;
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked")) blocked = k != null && k.GetValue(fake.Clsid) != null;
+                var b2 = ContextMenus.SetEnabled(fake, true);
+                bool unblocked;
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked")) unblocked = k == null || k.GetValue(fake.Clsid) == null;
+                Check("메뉴: 셸 확장 끄고 켜기 (Blocked)", b1 == null && b2 == null && blocked && unblocked);
+            }
+            catch (Exception ex) { Fail("메뉴 시험: " + ex); }
+
+            // 예약 정리 — 작업 등록 → 읽기 → 지우기
+            try
+            {
+                var xml = AutoClean.TaskXml(false, @"C:\Program Files\X & Y\FeatherClean.exe");
+                Check("예약 정리: 작업 XML (경로 이스케이프·매달 1일)", xml.Contains("X &amp; Y") && xml.Contains("<Day>1</Day>") && xml.Contains("<Arguments>/autoclean</Arguments>"));
+                var err = AutoClean.Enable(true);
+                var st = AutoClean.Read();
+                Check("예약 정리: 작업 등록 (" + (err ?? "다음 " + st.Next.ToString("yyyy-MM-dd HH:mm")) + ")", err == null && st.On && st.Weekly && st.Next > DateTime.Now && st.Next.DayOfWeek == DayOfWeek.Monday);
+                var derr = AutoClean.Disable();
+                Check("예약 정리: 작업 지우기", derr == null && !AutoClean.Read().On);
+                var plan = AutoClean.Plan();
+                Line("예약 정리 대상: " + (plan.Count == 0 ? "없음" : string.Join(", ", plan.Select(x => x.Name + " " + Fmt.Size(x.Size)))));
+                Check("예약 정리: 휴지통·다운로드·관리자 항목은 넣지 않음", plan.All(x => AutoClean.Items.Contains(x.Id) && !x.NeedsAdmin && !x.ToRecycle));
+            }
+            catch (Exception ex) { Fail("예약 정리 시험: " + ex); }
         }
 
         // ───── 실제 PC 읽기 (CI 컴퓨터) — 바꾸는 작업은 하지 않음 ─────
@@ -364,6 +510,20 @@ namespace FeatherClean
                     Line("공간(사용자 폴더) " + sw.ElapsedMilliseconds + "ms · 파일 " + s.Space.Files + " · " + Fmt.Size(s.Space.Root.Size) + " · 못 연 폴더 " + s.Space.Denied);
                     sw.Restart(); s.Traces = SecurityTraces.Scan(s.Apps, s.Startups);
                     Line("보안 흔적 " + sw.ElapsedMilliseconds + "ms · " + s.Traces.Count + "개" + (s.Traces.Count > 0 ? ": " + string.Join(", ", s.Traces.Select(x => x.KindLabel + " " + x.Title + " (" + x.Owner + ")")) : ""));
+                    sw.Restart(); var profs = BrowserProfiles.All(); var exts = ExtensionScanner.Scan(profs);
+                    Line("브라우저 프로필 " + profs.Count + "개 (" + string.Join(", ", profs.Select(x => x.Label)) + ") · 확장 " + exts.Count + "개 · " + sw.ElapsedMilliseconds + "ms");
+                    foreach (var x in exts.Take(15)) Line("  [" + x.Profile.Label + "] " + x.Name + " v" + x.Version + " · 단계 " + x.Level + (x.Enabled ? "" : " · 꺼짐"));
+                    sw.Restart(); var ck = CookieCleaner.Scan(profs);
+                    Line("쿠키 " + sw.ElapsedMilliseconds + "ms · " + ck.Total + "개 · 사이트 " + ck.Sites.Count + " · " + string.Join(", ", ck.Sources.Select(x => x.Profile.Label + (x.Error == null ? " " + x.Count : " (" + x.Error + ")"))));
+                    sw.Restart(); var mn = ContextMenus.Scan();
+                    Line("오른쪽 클릭 메뉴 " + sw.ElapsedMilliseconds + "ms · " + mn.Count + "개: " + string.Join(", ", mn.Take(25).Select(x => x.Name + (x.IsWindows ? "(W)" : "") + "[" + string.Join("/", x.Where) + "]")));
+                    Line("winget: " + (Winget.ExePath ?? "없음"));
+                    if (Winget.ExePath != null)
+                    {
+                        sw.Restart();
+                        var wr = Winget.Check(s.Apps, CancellationToken.None);
+                        Line("업데이트 확인 " + sw.ElapsedMilliseconds + "ms · " + wr.Items.Count + "개" + (wr.Error != null ? " · " + wr.Error : "") + (wr.Items.Count > 0 ? ": " + string.Join(", ", wr.Items.Take(10).Select(u => u.Id + " " + u.Current + "→" + u.Available)) : ""));
+                    }
                     var bf = FixTools.BrokenFilters();
                     Line("키보드·마우스 필터: 드라이버 없는 것 " + bf.Count + "개" + (bf.Count > 0 ? " (" + string.Join(", ", bf) + ")" : ""));
                     Line("샌드박스: " + Sandbox.StateText(Sandbox.Check(s.Info)));
