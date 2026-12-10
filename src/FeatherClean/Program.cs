@@ -222,6 +222,11 @@ namespace FeatherClean
                     state.ScanningJunk = true; state.ScanningRunning = true;
                     Page(w, "home", "light-25-home-scanning");
                     state.ScanningJunk = false; state.ScanningRunning = false;
+                    // 보안 프로그램 화면 아래쪽(남은 흔적·문제 고치기)도 보이게 — 설치된 보안 프로그램만 잠시 뺌
+                    var allApps = state.Apps;
+                    state.Apps = allApps.Where(a => !a.IsSecurityModule || a.Name.StartsWith("AhnLab")).ToList();
+                    Page(w, "security", "light-26-security-traces");
+                    state.Apps = allApps;
 
                     Dlg(SandboxDialog.Make(w), "light-31-dialog-sandbox");
                     var info = state.Info;
@@ -253,6 +258,7 @@ namespace FeatherClean
             Line("── 자체 시험");
             Func<string, string, int> app = (n, p) => Kb.Match(Kb.Apps, n, p, null).Priority;
             Check("규칙: 안랩 세이프 트랜잭션 = 보안 모듈 2순위", app("AhnLab Safe Transaction", "AhnLab, Inc.") == 2);
+            Check("규칙: 델피노는 전자서명 설명(위즈베라 통합 설치 관리로 잘못 나오지 않음)", Kb.Match(Kb.Apps, "Delfino G3 (x64)", "Wizvera", null).Role.Contains("전자서명"));
             Check("규칙: 회사 DRM = 유지", app("Fasoo DRM Client", "Fasoo") == 9);
             Check("규칙: 터치엔 = 보안 모듈", Kb.Match(Kb.Apps, "TouchEn nxKey", "RaonSecure", null).Tag == Kb.SecurityTag);
             Check("규칙: 시작프로그램 스팀 = 끄기 권장", Kb.Match(Kb.Startup, "Steam", "Valve", null).Priority == 2);
