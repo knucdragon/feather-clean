@@ -149,11 +149,11 @@ namespace FeatherClean.Pages
             switch (t.Kind)
             {
                 case TraceKind.Certificate:
-                    role = t.Owner + "이(가) 넣어 둔 루트 인증서예요. 이 프로그램이 PC 안에서 은행 사이트와 암호 통신을 하려고 넣어요.";
+                    role = "은행 사이트와 암호 통신을 하려고 " + t.Owner + " 프로그램이 넣어 둔 루트 인증서예요.";
                     impact = "프로그램이 없으니 쓸 곳이 없어요. 지울 때 윈도우가 한 번 더 물어보면 '예'를 눌러 주세요.";
                     break;
                 case TraceKind.Folder:
-                    role = t.Owner + "을(를) 지운 뒤 남은 폴더예요.";
+                    role = t.Owner + " 프로그램을 지운 뒤 남은 폴더예요.";
                     impact = "휴지통으로 보내요. 공동인증서 파일이 든 폴더는 찾지 않아요.";
                     break;
                 default:
@@ -253,7 +253,7 @@ namespace FeatherClean.Pages
             {
                 var open = S.Demo ? new List<string>() : Browsers.Open();
                 if (open.Count > 0 && Ask.Confirm("globe", "열려 있는 브라우저를 닫을까요?",
-                        string.Join("·", open) + "이(가) 열려 있어요. 브라우저가 보안 프로그램 파일을 쓰고 있으면 덜 지워져요.", null, "닫고 계속", false,
+                        string.Join("·", open) + " 창이 열려 있어요. 브라우저가 보안 프로그램 파일을 쓰고 있으면 덜 지워져요.", null, "닫고 계속", false,
                         "닫아도 열린 탭은 다음에 브라우저를 켤 때 되살릴 수 있어요. '취소'를 누르면 닫지 않고 그대로 지워요."))
                 {
                     int left = 0;
