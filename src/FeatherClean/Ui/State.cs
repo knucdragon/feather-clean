@@ -20,7 +20,8 @@ namespace FeatherClean.Ui
         public SpaceResult Space;
         public List<DupGroup> Dups;
 
-        public bool ScanningApps, ScanningStartup, ScanningRunning, ScanningJunk, ScanningSpace, ScanningDups;
+        public bool ScanningApps, ScanningStartup, ScanningRunning, ScanningJunk, ScanningSpace, ScanningDups, ScanningSecurity;
+        public List<SecurityTrace> Traces;  // 보안 프로그램이 남긴 인증서·폴더
         public string SpaceProgress = "", DupProgress = "";
         public string LastNote;          // 홈 화면 띠에 보일 최근 결과
         public bool Demo;                // 화면 점검용 시험 자료
@@ -77,6 +78,9 @@ namespace FeatherClean.Ui
         public int StartupOn { get { return Startups == null ? 0 : Startups.Count(s => s.Enabled && s.Kind != StartupKind.Service && s.Kind != StartupKind.Task); } }
         public int AppsRemovable { get { return Apps == null ? 0 : Apps.Count(a => a.Priority == 1 || a.Priority == 2); } }
         public int SecurityModules { get { return Apps == null ? 0 : Apps.Count(a => a.IsSecurityModule); } }
+        /// <summary>업무용으로 남기기로 한 것을 뺀 보안 프로그램 (메뉴 숫자·홈 안내 공통)</summary>
+        public List<InstalledApp> SecurityToRemove() { return Apps == null ? new List<InstalledApp>() : Apps.Where(a => a.IsSecurityModule && !SecurityKeep.Has(a.Name)).ToList(); }
+        public int SecurityTraceCount { get { return Traces == null ? 0 : Traces.Count; } }
 
         /// <summary>뒤에서 검사 — 실패해도 '검사 중' 표시가 남지 않게 done을 꼭 부름</summary>
         private void Run(string what, Action work, Action done)
@@ -92,11 +96,18 @@ namespace FeatherClean.Ui
             });
         }
 
-        /// <summary>처음 켤 때: PC 정보 → 프로그램 → 켜질 때 → 떠 있는 것 → 청소 순서로 (화면은 차례로 채워짐)</summary>
+        /// <summary>
+        /// 처음 켤 때: PC 정보 → 프로그램 → 시작프로그램 → 청소·실행 중인 프로그램 순서로 (화면은 차례로 채워짐).
+        /// 청소·실행 중 검사는 '검사 중' 표시를 먼저 켜 두고, 검사 함수는 그 표시를 다시 확인하지 않는 쪽(Start…)을 부름.
+        /// (0.1.9까지는 표시를 먼저 켠 뒤 Rescan…을 불러, Rescan…이 '이미 검사 중'으로 보고 그냥 돌아가 버림 → 홈 카드 2개가 '확인 중'에서 멈춤)
+        /// </summary>
         public void ScanAll()
         {
             if (Demo || ScanningApps || ScanningStartup) return; // 이미 살펴보는 중
-            ScanningApps = ScanningStartup = ScanningRunning = ScanningJunk = true;
+            bool junk = !ScanningJunk, running = !ScanningRunning;
+            ScanningApps = ScanningStartup = true;
+            if (junk) ScanningJunk = true;
+            if (running) ScanningRunning = true;
             Notify();
             Task.Run(() =>
             {
@@ -106,8 +117,9 @@ namespace FeatherClean.Ui
                 ScanningApps = false; Notify();
                 try { Startups = StartupScanner.Scan(true, true, Apps); } catch (Exception ex) { Log.Write("시작프로그램 검사 실패: " + ex); if (Startups == null) Startups = new List<StartupItem>(); }
                 ScanningStartup = false; Notify();
-                RescanJunk();
-                RescanRunning();
+                if (junk) StartJunk();
+                if (running) StartRunning();
+                StartSecurity();
             });
         }
 
@@ -121,6 +133,7 @@ namespace FeatherClean.Ui
                 Apps = apps;
                 var st = Startups;
                 if (st != null) foreach (var s in st) StartupScanner.Classify(s, apps);
+                try { Traces = SecurityTraces.Scan(apps, Startups); } catch (Exception ex) { Log.Write("보안 흔적 실패: " + ex.Message); }
             }, () => ScanningApps = false);
         }
 
@@ -128,13 +141,22 @@ namespace FeatherClean.Ui
         {
             if (Demo || ScanningStartup) return;
             ScanningStartup = true; Notify();
-            Run("시작프로그램", () => { Startups = StartupScanner.Scan(true, true, Apps); }, () => ScanningStartup = false);
+            Run("시작프로그램", () =>
+            {
+                Startups = StartupScanner.Scan(true, true, Apps);
+                try { Traces = SecurityTraces.Scan(Apps, Startups); } catch (Exception ex) { Log.Write("보안 흔적 실패: " + ex.Message); }
+            }, () => ScanningStartup = false);
         }
 
         public void RescanRunning()
         {
             if (Demo || ScanningRunning) return;
             ScanningRunning = true; Notify();
+            StartRunning();
+        }
+
+        private void StartRunning()
+        {
             Run("실행 중인 프로그램", () => { Running = RunningScanner.Scan(Apps, Startups, 700); }, () => ScanningRunning = false);
         }
 
@@ -142,6 +164,11 @@ namespace FeatherClean.Ui
         {
             if (Demo || ScanningJunk) return;
             ScanningJunk = true; Notify();
+            StartJunk();
+        }
+
+        private void StartJunk()
+        {
             Run("청소", () =>
             {
                 var list = JunkCatalog.Build(Apps);
@@ -150,6 +177,20 @@ namespace FeatherClean.Ui
                 Junk = list;
                 try { Info = SysInfo.Read(); } catch { }
             }, () => ScanningJunk = false);
+        }
+
+        /// <summary>은행·공공 보안 프로그램의 남은 흔적(인증서·폴더) — 프로그램 목록을 읽은 뒤에</summary>
+        public void RescanSecurity()
+        {
+            if (Demo || ScanningSecurity) return;
+            StartSecurity();
+        }
+
+        private void StartSecurity()
+        {
+            if (Demo) return;
+            ScanningSecurity = true; Notify();
+            Run("보안 프로그램 흔적", () => { Traces = SecurityTraces.Scan(Apps, Startups); }, () => ScanningSecurity = false);
         }
 
         public void ScanSpace(string root)

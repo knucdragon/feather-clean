@@ -96,7 +96,7 @@ namespace FeatherClean.Pages
             g.Children.Add(At(U.V(U.T(title, 14.5, FontWeights.Bold), U.M(U.Sub(desc, 12.5, true), 0, 3, 0, 0)), 1));
             if (sec > 0)
             {
-                var only = U.Btn("보안 프로그램만 보기", () => { Filter = "security"; W.Render(); }, "Pill");
+                var only = U.Btn("한 번에 지우기", () => W.Navigate("security"), "Pill", null, "보안 프로그램과 남은 인증서·폴더를 한 번에 정리해요");
                 only.Margin = new Thickness(12, 0, 0, 0);
                 g.Children.Add(At(only, 2));
             }

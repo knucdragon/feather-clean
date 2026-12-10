@@ -13,7 +13,7 @@ M = {
  "pages": "📑", "camera": "📸", "moon": "🌙", "sun": "☀️", "memory": "🧠", "thermo": "🌡️", "cd": "💿", "seedling": "🌱",
  "star": "⭐", "speech": "💬", "card": "🪪", "pin": "📌", "stop": "🛑", "mag": "🔎", "coffee": "☕", "feather": "🪶",
  "clipboard": "📋", "info": "ℹ️", "stopwatch": "⏱️", "red": "🔴", "yellow": "🟡", "green": "🟢", "blue": "🔵",
- "office": "🏢", "repeat": "🔁", "eye": "👁️", "mailbox": "📮", "people": "👥", "bookmark": "🔖", "construction": "🚧",
+ "keyboard": "⌨️", "office": "🏢", "repeat": "🔁", "eye": "👁️", "mailbox": "📮", "people": "👥", "bookmark": "🔖", "construction": "🚧",
 }
 S = 72
 f = ImageFont.truetype(font_path, 109)

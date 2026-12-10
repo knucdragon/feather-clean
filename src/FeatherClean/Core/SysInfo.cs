@@ -208,6 +208,13 @@ namespace FeatherClean.Core
                 if (rec > 0 && on >= 8) f.Add(new Finding { Level = Level.Warn, Title = "부팅할 때 자동으로 실행되는 프로그램이 많아요", Detail = "지금 " + on + "개가 자동으로 실행돼요. 그중 " + rec + "개는 꺼도 괜찮아요. 끄면 부팅이 빨라지고 메모리 여유가 생겨요", Action = "startup", ActionText = "시작프로그램 보기" });
                 else if (rec == 0) f.Add(new Finding { Level = Level.Good, Title = "시작프로그램이 잘 정리돼 있어요", Detail = "자동으로 실행되는 것은 " + on + "개예요" });
             }
+            if (apps != null)
+            {
+                var sec = apps.Where(a => a.IsSecurityModule && !SecurityKeep.Has(a.Name)).ToList();
+                int resident = running == null ? 0 : running.Count(g => g.Owner != null && g.Owner.IsSecurityModule && !SecurityKeep.Has(g.Owner.Name));
+                if (sec.Count >= 3)
+                    f.Add(new Finding { Level = Level.Warn, Title = "은행·공공 보안 프로그램이 " + sec.Count + "개 설치돼 있어요", Detail = (resident > 0 ? "그중 " + resident + "개는 지금도 백그라운드에 상주하고 있어요. " : "") + "한 번에 지워도 필요할 때 그 사이트가 다시 설치하라고 알려 줘요", Action = "security", ActionText = "보안 프로그램 정리" });
+            }
             if (s.Uptime.TotalDays >= 7)
                 f.Add(new Finding { Level = Level.Info, Title = "PC를 오래 켜 두었어요", Detail = "마지막으로 다시 시작한 지 " + Fmt.Duration(s.Uptime) + " 지났어요. 다시 시작하면 메모리와 임시 파일이 정리돼요" });
             if (s.RebootPending)

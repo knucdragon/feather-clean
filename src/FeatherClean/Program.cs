@@ -114,6 +114,7 @@ namespace FeatherClean
                         try { Shoot(w, state); } catch (Exception ex) { Fail("촬영 오류: " + ex); }
                         try { SelfTests(); } catch (Exception ex) { Fail("자체 시험 오류: " + ex); }
                         try { RealScan(w); } catch (Exception ex) { Fail("실제 검사 오류: " + ex); }
+                        try { ScanAllTest(); } catch (Exception ex) { Fail("홈 전체 검사 오류: " + ex); }
                         Line(_fails == 0 ? "결과: 모두 통과" : "결과: 실패 " + _fails + "건");
                         File.WriteAllText(Path.Combine(_out, "smoke.log"), L.ToString(), Encoding.UTF8);
                         app.Shutdown(_fails == 0 ? 0 : 1);
@@ -269,6 +270,26 @@ namespace FeatherClean
             var loud = Uninstaller.MakePlan(new InstalledApp { Name = "t", UninstallString = "\"C:\\Program Files\\X\\uninstall.exe\"" }, true);
             Check("제거 계획: 모르는 제거기는 그대로", !loud.Quiet && loud.File.EndsWith("uninstall.exe"));
 
+            var nsisDir = Path.Combine(_out, "nsis-test");
+            Directory.CreateDirectory(nsisDir);
+            var nsisExe = Path.Combine(nsisDir, "uninst.exe");
+            File.WriteAllBytes(nsisExe, Encoding.ASCII.GetBytes("MZ" + new string('\0', 300) + "<description>Nullsoft Install System v3.08</description>"));
+            var nsis = Uninstaller.MakePlan(new InstalledApp { Name = "t", UninstallString = "\"" + nsisExe + "\"" }, true);
+            Check("제거 계획: NSIS는 /S로 조용히", nsis.Quiet && nsis.Args == "/S");
+            var nsisLoud = Uninstaller.MakePlan(new InstalledApp { Name = "t", UninstallString = "\"" + nsisExe + "\"" }, false);
+            Check("제거 계획: '조용히' 끄면 NSIS도 창 띄움", !nsisLoud.Quiet && nsisLoud.Args == "");
+            SecurityKeep.Set("시험 보안 프로그램", true);
+            bool kept = SecurityKeep.Has("시험 보안 프로그램");
+            SecurityKeep.Set("시험 보안 프로그램", false);
+            Check("업무용 남기기 저장·해제", kept && !SecurityKeep.Has("시험 보안 프로그램"));
+            var pki = Path.Combine(_out, "pki-test", "Vendor", "NPKI");
+            Directory.CreateDirectory(pki);
+            var plain = Path.Combine(_out, "pki-test", "Plain");
+            Directory.CreateDirectory(plain);
+            File.WriteAllText(Path.Combine(plain, "a.dll"), "x");
+            Check("보안 폴더: 인증서 폴더(NPKI)가 든 곳은 건드리지 않음", SecurityTraces.HoldsCertificates(Path.GetDirectoryName(pki)) && !SecurityTraces.HoldsCertificates(plain));
+            Check("규칙: 회사 DRM(Document SAFER)은 보안 모듈 아님", Kb.Match(Kb.Apps, "MarkAny Document SAFER", "MarkAny", null).Priority == 9);
+
             Check("크기 표기", Fmt.Size(1536L * 1024 * 1024).Contains("1.5") && Fmt.Size(0) != null);
             var x = new XxHash64();
             var data = Encoding.ASCII.GetBytes("abc");
@@ -335,6 +356,10 @@ namespace FeatherClean
                     sw.Restart();
                     s.Space = SpaceScanner.Scan(AppPaths.User, 100, null, CancellationToken.None);
                     Line("공간(사용자 폴더) " + sw.ElapsedMilliseconds + "ms · 파일 " + s.Space.Files + " · " + Fmt.Size(s.Space.Root.Size) + " · 못 연 폴더 " + s.Space.Denied);
+                    sw.Restart(); s.Traces = SecurityTraces.Scan(s.Apps, s.Startups);
+                    Line("보안 흔적 " + sw.ElapsedMilliseconds + "ms · " + s.Traces.Count + "개" + (s.Traces.Count > 0 ? ": " + string.Join(", ", s.Traces.Select(x => x.KindLabel + " " + x.Title + " (" + x.Owner + ")")) : ""));
+                    var bf = FixTools.BrokenFilters();
+                    Line("키보드·마우스 필터: 드라이버 없는 것 " + bf.Count + "개" + (bf.Count > 0 ? " (" + string.Join(", ", bf) + ")" : ""));
                     Line("샌드박스: " + Sandbox.StateText(Sandbox.Check(s.Info)));
                     foreach (var f in s.Findings()) Line("  진단 [" + f.Level + "] " + f.Title + " — " + f.Detail);
                 }
@@ -351,13 +376,35 @@ namespace FeatherClean
             var demo = w.S;
             Copy(s, demo);
             int n = 1;
-            foreach (var id in new[] { "home", "clean", "apps", "running", "startup" })
+            foreach (var id in new[] { "home", "clean", "apps", "running", "startup", "security" })
                 Page(w, id, "real-" + (n++).ToString("00") + "-" + id);
+        }
+
+        /// <summary>
+        /// 홈 화면이 실제로 쓰는 ScanAll 그대로 돌려, 모든 '검사 중' 표시가 끝나는지 확인
+        /// (0.1.9까지 청소·실행 중 검사가 시작조차 안 해 홈 카드 2개가 '확인 중'에서 멈춘 문제 — 다시 생기지 않게)
+        /// </summary>
+        private static void ScanAllTest()
+        {
+            Line("── 홈 전체 검사 (ScanAll)");
+            var st = new AppState();
+            var sw = Stopwatch.StartNew();
+            st.ScanAll();
+            Func<bool> busy = () => st.ScanningApps || st.ScanningStartup || st.ScanningJunk || st.ScanningRunning || st.ScanningSecurity;
+            while (busy() && sw.Elapsed.TotalSeconds < 300) { Pump(); Thread.Sleep(100); }
+            Line("걸린 시간 " + sw.ElapsedMilliseconds + "ms · 청소 " + (st.Junk == null ? "없음" : st.Junk.Count + "항목") + " · 실행 중 " + (st.Running == null ? "없음" : st.Running.Count + "묶음") + " · 보안 흔적 " + (st.Traces == null ? "없음" : st.Traces.Count + "개"));
+            Check("홈 전체 검사: '검사 중' 표시가 모두 꺼짐", !busy());
+            Check("홈 전체 검사: 청소·실행 중 결과가 채워짐", st.Junk != null && st.Running != null && st.Traces != null);
+            // 다시 검사(F5)도 끝나는지
+            sw.Restart();
+            st.ScanAll();
+            while (busy() && sw.Elapsed.TotalSeconds < 300) { Pump(); Thread.Sleep(100); }
+            Check("홈 전체 검사: 두 번째도 끝남 (" + sw.ElapsedMilliseconds + "ms)", !busy());
         }
 
         private static void Copy(AppState from, AppState to)
         {
-            to.Info = from.Info; to.Apps = from.Apps; to.Startups = from.Startups; to.Running = from.Running; to.Junk = from.Junk;
+            to.Info = from.Info; to.Apps = from.Apps; to.Startups = from.Startups; to.Running = from.Running; to.Junk = from.Junk; to.Traces = from.Traces;
             to.Space = from.Space; to.Dups = null; to.LastNote = null;
         }
     }

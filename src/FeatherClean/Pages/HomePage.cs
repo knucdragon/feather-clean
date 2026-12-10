@@ -84,8 +84,10 @@ namespace FeatherClean.Pages
 
             // 도구
             body.Children.Add(GroupHead("도구"));
-            var tools = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
-            tools.Children.Add(Tool("bank", "은행·공공 사이트를 샌드박스에서", "보안 프로그램을 PC에 설치하지 않고 써요", () => SandboxDialog.Open(W)));
+            var tools = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) };
+            int sec = S.Apps == null ? 0 : S.SecurityToRemove().Count;
+            tools.Children.Add(Tool("bank", "은행·공공 보안 프로그램 한 번에 지우기", sec > 0 ? "지금 " + sec + "개가 설치돼 있어요. 인증서·폴더 흔적까지 정리해요" : "보안 프로그램과 남은 인증서·폴더를 정리해요", () => W.Navigate("security")));
+            tools.Children.Add(Tool("shield", "은행·공공 사이트를 샌드박스에서", "보안 프로그램을 PC에 설치하지 않고 써요", () => SandboxDialog.Open(W)));
             tools.Children.Add(Tool("pages", "중복 파일 찾기", "같은 내용의 사본을 찾아 휴지통으로 보내요", () => { SpacePage.Tab = 2; W.Navigate("space"); }));
             tools.Children.Add(Tool("chart", "큰 파일·폴더 찾기", "무엇이 공간을 차지하는지 보여 드려요", () => { SpacePage.Tab = 0; W.Navigate("space"); }));
             body.Children.Add(tools);

@@ -30,6 +30,12 @@ namespace FeatherClean
             s.Junk = Junk(s.Apps);
             s.Space = Space();
             s.Dups = Dups();
+            s.Traces = new List<SecurityTrace>
+            {
+                new SecurityTrace { Kind = TraceKind.Certificate, Title = "INTEREZEN CA", Owner = "IPinside", Thumbprint = "DEMO1", Machine = true, Detail = "모든 사용자 인증서 저장소 · 2021.06.09~2041.06.04" },
+                new SecurityTrace { Kind = TraceKind.Certificate, Title = "LumenSoft CA", Owner = "KeySharp CertRelay", Thumbprint = "DEMO2", Machine = true, Detail = "모든 사용자 인증서 저장소 · 2012.08.08~2052.07.29" },
+                new SecurityTrace { Kind = TraceKind.Folder, Title = "DreamSecurity", Owner = "MagicLine4NX", Path = @"C:\Program Files (x86)\DreamSecurity", Machine = true, Size = 23 * MB, Detail = @"C:\Program Files (x86)\DreamSecurity" },
+            };
             return s;
         }
 

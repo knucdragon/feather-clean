@@ -131,6 +131,9 @@ namespace FeatherClean.Pages
                 case "중복 파일": return "pages";
                 case "큰 파일": return "package";
                 case "복원 지점": return "shield";
+                case "보안 흔적 정리": return "bank";
+                case "키보드 설정 고침": return "keyboard";
+                case "인터넷 설정 초기화": return "globe";
                 default: return "check";
             }
         }

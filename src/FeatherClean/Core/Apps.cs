@@ -412,7 +412,40 @@ namespace FeatherClean.Core
             }
             if (quiet && Regex.IsMatch(exeName, @"^unins\d{3}\.exe$"))
                 return new Plan { File = file, Args = (args + " /SILENT /SUPPRESSMSGBOXES /NORESTART").Trim(), Quiet = true, Text = "조용히 제거 (Inno)" };
+            // NSIS로 만든 제거 프로그램은 /S로 창 없이 지움 (은행 보안 프로그램 대부분이 NSIS)
+            if (quiet && !Regex.IsMatch(args, @"(^|\s)/S(\s|$)") && IsNsis(file))
+                return new Plan { File = file, Args = (args + " /S").Trim(), Quiet = true, Text = "조용히 제거 (NSIS)" };
             return new Plan { File = file, Args = args, Quiet = false, Text = "제거 프로그램 실행" };
+        }
+
+        /// <summary>NSIS 제거 프로그램인지 — 실행 파일 앞부분(설치 도구 정보)에 'Nullsoft'가 적혀 있음</summary>
+        public static bool IsNsis(string file)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(file) || !File.Exists(file)) return false;
+                using (var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    var buf = new byte[(int)Math.Min(fs.Length, 512 * 1024)];
+                    int n = fs.Read(buf, 0, buf.Length);
+                    return HasBytes(buf, n, NsisMark);
+                }
+            }
+            catch { return false; }
+        }
+
+        private static readonly byte[] NsisMark = System.Text.Encoding.ASCII.GetBytes("Nullsoft");
+
+        public static bool HasBytes(byte[] buf, int n, byte[] mark)
+        {
+            for (int i = 0; i + mark.Length <= n; i++)
+            {
+                if (buf[i] != mark[0]) continue;
+                int j = 1;
+                while (j < mark.Length && buf[i + j] == mark[j]) j++;
+                if (j == mark.Length) return true;
+            }
+            return false;
         }
 
         /// <summary>제거 실행 후 결과 ("삭제 완료" / "취소됨·실패" / 이유). 사용자 응답을 기다리느라 오래 걸릴 수 있음</summary>

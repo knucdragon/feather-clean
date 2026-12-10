@@ -22,7 +22,7 @@ namespace FeatherClean.Ui
         private Border _sidebar;
         private bool _renderQueued;
 
-        public static readonly string[] Order = { "home", "clean", "space", "startup", "running", "apps", "history" };
+        public static readonly string[] Order = { "home", "clean", "space", "startup", "running", "apps", "security", "history" };
         // 왼쪽 메뉴 묶음 — 하려는 일 기준 (공간을 비우고 싶다 / 빠르게 하고 싶다 / 프로그램을 정리하고 싶다)
         private static readonly Dictionary<string, string> Sections = new Dictionary<string, string>
         {
@@ -48,6 +48,7 @@ namespace FeatherClean.Ui
             _pages["home"] = new HomePage(this);
             _pages["clean"] = new CleanPage(this);
             _pages["apps"] = new AppsPage(this);
+            _pages["security"] = new SecurityPage(this);
             _pages["running"] = new RunningPage(this);
             _pages["startup"] = new StartupPage(this);
             _pages["space"] = new SpacePage(this);
@@ -182,7 +183,7 @@ namespace FeatherClean.Ui
         {
             var page = _current == null ? "home" : _current.Id;
             if (Env.RelaunchAsAdmin("/page=" + page)) Application.Current.Shutdown();
-            else Ask.Info("관리자 권한으로 열지 못했어요", "승인 창에서 '아니요'를 누르면 지금 권한 그대로 계속 씀.");
+            else Ask.Info("관리자 권한으로 열지 못했어요", "사용자 계정 컨트롤 창에서 '아니요'를 누르면 지금 권한 그대로 계속 써요.");
         }
 
         /// <summary>관리자 권한이 필요한 작업 앞에서 물어봄. 계속 진행해도 되면 true</summary>
