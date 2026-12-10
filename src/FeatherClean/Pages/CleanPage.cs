@@ -36,6 +36,8 @@ namespace FeatherClean.Pages
                 body.Children.Add(U.Banner("key", "윈도우 업데이트 파일처럼 관리자 권한이 있어야 정리할 수 있는 항목이 " + S.Junk.Count(j => j.Blocked) + "개 있어요.", Theme.Sub, Theme.Hover,
                     U.Btn("관리자 권한으로 열기", () => W.NeedAdmin("윈도우 시스템 파일 정리"), "Soft")));
 
+            body.Children.Add(ScheduleCard());
+
             var clean = new List<JunkItem>();
             foreach (var g in Groups)
             {
@@ -54,8 +56,6 @@ namespace FeatherClean.Pages
                 body.Children.Add(t);
             }
 
-            body.Children.Add(ScheduleCard());
-
             var picked = S.Junk.Where(j => j.Checked && !j.Blocked).ToList();
             long total = picked.Sum(Size);
             var left = U.V(U.T(picked.Count + "가지 골랐어요 · " + Fmt.Size(total), 15, FontWeights.Bold), U.Sub("쓰는 중인 파일은 건너뛰고, 정리한 내용은 '기록'에 남아요.", 12));
@@ -72,30 +72,33 @@ namespace FeatherClean.Pages
             if (_auto == null) _auto = S.Demo ? new AutoCleanState { On = true, Next = DateTime.Today.AddDays(12).AddHours(12.5) } : AutoClean.Read();
             var a = _auto;
             var g = Columns(Auto, Star(), Auto);
-            var im = Emo.Img("clock", 30);
-            im.Margin = new Thickness(0, 0, 14, 0);
-            im.VerticalAlignment = VerticalAlignment.Top;
+            var im = Emo.Img("clock", 28);
+            im.Margin = new Thickness(0, 0, 12, 0);
             g.Children.Add(im);
             var when = a.Weekly ? "매주 월요일 낮 12시 30분" : "매달 1일 낮 12시 30분";
-            var title = U.H(U.T("예약 정리", 14.5, FontWeights.Bold), U.M(a.On ? U.Chip(when, Theme.Ok, Theme.OkSoft, null, 11) : U.Chip("꺼짐", Theme.Sub, Theme.Hover, null, 11), 8, 0, 0, 0));
-            var v = U.V(title, U.M(U.Sub("정해 둔 때에 임시 파일·브라우저 캐시처럼 지워도 되는 것만 자동으로 비워요. 깃털클리너가 백그라운드에 상주하지 않고, 그때만 잠깐 켜졌다 꺼져요. PC가 꺼져 있었으면 다음에 켤 때 정리해요.", 12.5, true), 0, 3, 0, 0));
+            var title = U.H(U.T("예약 정리", 14, FontWeights.Bold), U.M(a.On ? U.Chip(when, Theme.Ok, Theme.OkSoft, null, 11) : U.Chip("꺼짐", Theme.Sub, Theme.Hover, null, 11), 8, 0, 0, 0));
             var lines = new List<string>();
-            if (a.On && a.Next != DateTime.MinValue) lines.Add("다음 정리: " + Fmt.Date(a.Next) + " " + a.Next.ToString("HH:mm"));
+            if (a.On && a.Next != DateTime.MinValue) lines.Add("다음 정리 " + Fmt.Date(a.Next) + " " + a.Next.ToString("HH:mm"));
             var last = S.Demo ? null : AutoClean.LastText();
-            if (last != null) lines.Add("지난 정리: " + last);
+            if (last != null) lines.Add("지난 정리 " + last);
             if (a.Error != null) lines.Add("작업 스케줄러를 읽지 못했어요: " + a.Error);
-            if (lines.Count > 0) v.Children.Add(U.M(U.Sub(string.Join(" · ", lines), 12), 0, 4, 0, 0));
-            var opts = U.H(U.Segments(new[] { "매달", "매주" }, a.Weekly ? 1 : 0, i => SetSchedule(a.On, i == 1)),
-                U.M(U.Switch("정리한 뒤 알림 보기", AutoClean.Notify, x => AutoClean.Notify = x), 14, 0, 0, 0));
-            opts.Margin = new Thickness(0, 8, 0, 0);
-            v.Children.Add(opts);
+            var desc = a.On ? string.Join(" · ", lines) + (lines.Count > 0 ? ". " : "") + "임시 파일·브라우저 캐시만 비우고, 그때만 잠깐 켜졌다 꺼져요."
+                            : "켜 두면 임시 파일·브라우저 캐시처럼 지워도 되는 것만 정해 둔 때 자동으로 비워요. 백그라운드에 상주하지 않아요.";
+            var v = U.V(title, U.M(U.Sub(desc, 12.5, true), 0, 3, 0, 0));
+            if (a.On)
+            {
+                var opts = U.H(U.Segments(new[] { "매달", "매주" }, a.Weekly ? 1 : 0, i => SetSchedule(true, i == 1)),
+                    U.M(U.Switch("정리한 뒤 알림 보기", AutoClean.Notify, x => AutoClean.Notify = x), 14, 0, 0, 0));
+                opts.Margin = new Thickness(0, 6, 0, 0);
+                v.Children.Add(opts);
+            }
             g.Children.Add(At(v, 1));
             var sw = U.Switch(a.On ? "켜짐" : "꺼짐", a.On, x => SetSchedule(x, a.Weekly));
-            sw.VerticalAlignment = VerticalAlignment.Top;
+            sw.VerticalAlignment = VerticalAlignment.Center;
             sw.Margin = new Thickness(14, 0, 0, 0);
             g.Children.Add(At(sw, 2));
-            var card = U.Card(g, 16);
-            card.Margin = new Thickness(0, 16, 0, 0);
+            var card = U.Card(g, 14);
+            card.Margin = new Thickness(0, 0, 0, 4);
             return card;
         }
 

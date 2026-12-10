@@ -66,7 +66,7 @@ namespace FeatherClean.Pages
             var srcLine = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             foreach (var s in r.Sources)
             {
-                var text = s.Profile.Label + (s.Error == null ? " " + Fmt.Count(s.Count) + "개" : " — " + s.Error);
+                var text = s.Error == null ? s.Profile.Label + " " + Fmt.Count(s.Count) + "개" : s.Error.StartsWith(s.Profile.BrowserName) ? s.Error : s.Profile.Label + " — " + s.Error;
                 srcLine.Children.Add(U.M(U.Chip(text, s.Error == null ? Theme.Sub : Theme.Warn, s.Error == null ? Theme.Hover : Theme.WarnSoft, s.Error == null ? "globe" : "warn", 11.5), 0, 0, 6, 6));
             }
             if (r.Sources.Count == 0) srcLine.Children.Add(U.Sub("쿠키를 읽을 브라우저가 없어요.", 12.5));
@@ -170,12 +170,14 @@ namespace FeatherClean.Pages
             if (r == null) return;
             var del = r.Sites.Where(x => !x.Keep).ToList();
             if (del.Count == 0) return;
-            var keepSet = new HashSet<string>(r.Sites.Where(x => x.Keep).Select(x => x.Site), StringComparer.OrdinalIgnoreCase);
+            // 저장해 둔 '로그인 유지' 목록 전체를 씀 — 읽은 뒤에 새로 생긴 쿠키도 남길 사이트면 남게
+            var keepSet = CookieCleaner.KeepList();
+            foreach (var x in r.Sites.Where(x => x.Keep)) keepSet.Add(x.Site);
             // 쿠키를 읽은 프로필만 정리 (읽지 못한 브라우저는 건너뜀)
             var targets = r.Sources.Where(s => s.Error == null && s.Count > 0).Select(s => s.Profile).ToList();
             if (targets.Count == 0) return;
-            var keepNames = keepSet.OrderBy(x => x).Take(8).ToList();
-            if (!Ask.Confirm("trash", "사이트 " + del.Count + "곳의 쿠키를 지울까요?", "로그인 유지: " + (keepSet.Count == 0 ? "없음" : string.Join(", ", keepNames) + (keepSet.Count > 8 ? " 외 " + (keepSet.Count - 8) + "곳" : "")),
+            var kept = r.Sites.Where(x => x.Keep).Select(x => x.Site).ToList();
+            if (!Ask.Confirm("trash", "사이트 " + del.Count + "곳의 쿠키를 지울까요?", "로그인 유지: " + (kept.Count == 0 ? "없음" : string.Join(", ", kept.Take(8)) + (kept.Count > 8 ? " 외 " + (kept.Count - 8) + "곳" : "")),
                     del.Take(12).Select(x => x.Site + " — " + Fmt.Count(x.Count) + "개").ToList(), "지우기", true,
                     "대상 브라우저: " + string.Join(", ", targets.Select(t => t.Label)) + ". 지우기 전에 쿠키 파일을 백업해요.")) return;
 
@@ -192,7 +194,6 @@ namespace FeatherClean.Pages
 
             int total = 0;
             var errs = new List<string>();
-            var backups = new List<string>();
             Work.Run(W, "쿠키를 지우는 중", () =>
             {
                 foreach (var p in targets)
@@ -201,15 +202,14 @@ namespace FeatherClean.Pages
                     int n = S.Demo ? (int)Math.Min(int.MaxValue, del.Sum(x => x.Count)) : CookieCleaner.Clean(p, keepSet, out err, out bak);
                     total += n;
                     if (err != null) errs.Add(p.Label + ": " + err);
-                    if (bak != null)
+                    if (bak != null && err == null && n > 0)
                     {
-                        backups.Add(bak);
-                        History.Add(new HistoryEntry { Kind = "쿠키 정리", Title = p.Label + " 쿠키 " + Fmt.Count(n) + "개 지움", Detail = "로그인 유지 " + keepSet.Count + "곳은 남김", Undo = UndoKind.CookieRestore, UndoData = bak });
+                        History.Add(new HistoryEntry { Kind = "쿠키 정리", Title = p.Label + " 쿠키 " + Fmt.Count(n) + "개 지움", Detail = "로그인 유지 " + kept.Count + "곳은 남김", Undo = UndoKind.CookieRestore, UndoData = bak });
                     }
                 }
                 return null;
             }, null);
-            S.LastNote = "쿠키 " + Fmt.Count(total) + "개를 지웠어요. 로그인 유지 사이트 " + keepSet.Count + "곳은 그대로예요.";
+            S.LastNote = "쿠키 " + Fmt.Count(total) + "개를 지웠어요. 로그인 유지 사이트 " + kept.Count + "곳은 그대로예요.";
             if (errs.Count > 0) Ask.Info("일부는 지우지 못했어요", string.Join("\n", errs), "warn");
             else Ask.Info("쿠키를 정리했어요", "쿠키 " + Fmt.Count(total) + "개를 지웠어요. 브라우저를 다시 켜면 로그인 유지 사이트는 그대로예요.", "check");
             S.Cookies = null;

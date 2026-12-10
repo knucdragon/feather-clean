@@ -110,6 +110,7 @@ namespace FeatherClean.Core
                 if (man == null) continue;
                 object st;
                 settings.TryGetValue(id, out st);
+                if (st == null && settings.Count > 0) continue; // 브라우저 목록에 없는 폴더 (지운 뒤 다음 실행 때 치워질 것)
                 var loc = (int)(MiniJson.Num(st, "location") ?? 1);
                 if (Component.Contains(loc)) continue;
                 if (MiniJson.Get(man, "theme") != null) continue; // 테마는 확장이 아님
@@ -270,6 +271,35 @@ namespace FeatherClean.Core
             return list;
         }
 
+        /// <summary>브라우저 실행 파일 — 프로필 옆 Application 폴더, Program Files 순서로 찾고 없으면 이름만 (윈도우가 App Paths에서 찾음)</summary>
+        private static string FindExe(BrowserProfile p)
+        {
+            try
+            {
+                if (p.Firefox)
+                {
+                    foreach (var pf in new[] { AppPaths.ProgramFiles, AppPaths.ProgramFilesX86 })
+                    {
+                        var f = Path.Combine(pf ?? "", "Mozilla Firefox", "firefox.exe");
+                        if (File.Exists(f)) return f;
+                    }
+                    return p.Exe;
+                }
+                var userData = Path.GetDirectoryName(p.Dir);                 // …\Chrome\User Data
+                var product = Path.GetDirectoryName(userData);               // …\Google\Chrome
+                var local = Path.Combine(product, "Application", p.Exe);
+                if (File.Exists(local)) return local;
+                var rel = product.Substring(AppPaths.Local.Length).TrimStart('\\');
+                foreach (var pf in new[] { AppPaths.ProgramFiles, AppPaths.ProgramFilesX86 })
+                {
+                    var f = Path.Combine(pf ?? "", rel, "Application", p.Exe);
+                    if (File.Exists(f)) return f;
+                }
+            }
+            catch { }
+            return p.Exe;
+        }
+
         /// <summary>브라우저의 확장 화면을 엶 — 거기서 '삭제'를 누르면 브라우저가 깨끗하게 지움</summary>
         public static string OpenManager(BrowserExtension e)
         {
@@ -278,7 +308,8 @@ namespace FeatherClean.Core
                 var p = e.Profile;
                 string url = p.Firefox ? "about:addons" : p.Scheme + "://extensions/?id=" + e.Id;
                 string args = p.Firefox ? url : "--profile-directory=\"" + p.DirName + "\" \"" + url + "\"";
-                Process.Start(new ProcessStartInfo(p.Exe, args) { UseShellExecute = true });
+                var exe = FindExe(p);
+                Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true });
                 return null;
             }
             catch (Exception ex) { return ex.Message; }

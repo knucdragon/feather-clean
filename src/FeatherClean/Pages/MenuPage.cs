@@ -27,10 +27,10 @@ namespace FeatherClean.Pages
         public override FrameworkElement Build()
         {
             var restart = U.Btn("탐색기 다시 시작", RestartExplorer, "Pill", "repeat", "바뀐 메뉴가 바로 안 보이면 눌러 주세요. 열린 탐색기 창이 닫혔다 다시 열려요.");
-            var tools = HeadTools(SearchBox(_search, "이름 검색", t => { _search = t; FillList(); }, 180), restart,
+            var tools = HeadTools(SearchBox(_search, "이름 검색", t => { _search = t; FillList(); }, 150), restart,
                 U.GlyphBtn(Emo.GRefresh, () => S.RescanMenus(), "다시 검사 (F5)"));
             var head = U.PageHead("point", "오른쪽 클릭 메뉴",
-                "프로그램들이 탐색기의 오른쪽 클릭 메뉴에 붙여 둔 항목이에요. 쓰지 않는 것을 끄면 메뉴가 짧아지고 빨리 열려요. 끈 항목은 언제든 다시 켤 수 있어요.", tools);
+                "프로그램들이 오른쪽 클릭 메뉴에 붙인 항목이에요. 안 쓰는 것을 끄면 메뉴가 짧고 빨라져요. 언제든 다시 켤 수 있어요.", tools);
             if (S.Menus == null || S.ScanningMenus)
                 return Frame(head, U.Empty("m-search", "메뉴 항목을 읽는 중이에요", "파일·폴더·바탕 화면 메뉴를 함께 확인해요."));
 

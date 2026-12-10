@@ -16,6 +16,7 @@ namespace FeatherClean.Core
     public sealed class MenuEntry
     {
         public string Key = "";
+        public string Reg = "";           // 레지스트리에 적힌 원래 이름 (셸 확장 키 이름·명령 이름)
         public string Name = "";
         public string Publisher = "";
         public string File = "";          // 실행 파일·DLL
@@ -52,6 +53,14 @@ namespace FeatherClean.Core
             "UpdateEncryptionSettings", "UpdateEncryptionSettingsWork", "Powershell", "ShowGrid", "Display", "Personalize", "properties", "play", "preview",
         };
 
+        // 윈도우가 넣어 두는 항목 이름 (파일 정보로 가리지 못할 때 대비)
+        private static readonly HashSet<string> WindowsNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "EPP", "Sharing", "ModernSharing", "WorkFolders", "Library Location", "PintoStartScreen", "Offline Files", "BriefcaseMenu", "SendTo",
+            "Open With", "Open With EncryptionMenu", "OpenContainingFolderMenu", "CopyAsPathMenu", "EncryptionMenu", "Compatibility", "CscMenu",
+            "WSL", "EditStickers", "DesktopSlideshow", "opennewprocess", "opennewtab", "opennewwindow", "pintohomefile",
+        };
+
         // 윈도우 11 새 메뉴의 기본 항목 (CLSID가 널리 알려진 것만)
         private static readonly string[][] WindowsModern =
         {
@@ -76,7 +85,9 @@ namespace FeatherClean.Core
                 foreach (var w in WindowsModern)
                 {
                     if (map.ContainsKey("x|" + w[0])) continue;
-                    if (cr.OpenSubKey(@"CLSID\" + w[0]) == null && !blockedUser.Contains(w[0])) continue; // 이 PC에 없는 기능
+                    bool exists;
+                    using (var ck = cr.OpenSubKey(@"CLSID\" + w[0])) exists = ck != null;
+                    if (!exists && !blockedUser.Contains(w[0])) continue; // 이 PC에 없는 기능
                     map["x|" + w[0]] = new MenuEntry { Key = "x|" + w[0], Clsid = w[0], Name = w[1], Publisher = "Microsoft", Packaged = true, IsWindows = true, Where = new SortedSet<string> { "파일" } };
                 }
             }
@@ -90,7 +101,8 @@ namespace FeatherClean.Core
                 if (!e.IsWindows)
                 {
                     var f = e.File ?? "";
-                    e.IsWindows = (f.Length > 0 && AppPaths.IsUnder(f, AppPaths.Windows)) || e.Publisher.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) >= 0;
+                    e.IsWindows = (f.Length > 0 && AppPaths.IsUnder(f, AppPaths.Windows)) || e.Publisher.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) >= 0
+                        || WindowsNames.Contains(e.Reg) || e.Reg.StartsWith(".") || f.IndexOf(@"\Windows Defender\", StringComparison.OrdinalIgnoreCase) >= 0;
                 }
             }
             return map.Values.OrderBy(e => e.IsWindows).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -135,7 +147,7 @@ namespace FeatherClean.Core
                     MenuEntry e;
                     if (!map.TryGetValue(key, out e))
                     {
-                        e = new MenuEntry { Key = key, Clsid = clsid };
+                        e = new MenuEntry { Key = key, Clsid = clsid, Reg = name.Trim() };
                         string dll = "", friendly = "";
                         using (var c = cr.OpenSubKey(@"CLSID\" + clsid))
                         {
@@ -149,6 +161,7 @@ namespace FeatherClean.Core
                         e.File = dll;
                         e.Publisher = dll.Length > 0 ? FileMeta.Company(dll) : "";
                         var product = dll.Length > 0 ? FileMeta.Product(dll) : "";
+                        if (product.IndexOf("Operating System", StringComparison.OrdinalIgnoreCase) >= 0) product = ""; // 윈도우 DLL은 모두 같은 제품 이름
                         var clean = name.Trim().TrimStart('.', '!', ' ', '_');
                         e.Name = FirstGood(product, GuidRx.IsMatch(clean) ? null : clean, friendly, dll.Length > 0 ? Path.GetFileNameWithoutExtension(dll) : null, clsid);
                         map[key] = e;
@@ -156,6 +169,22 @@ namespace FeatherClean.Core
                     e.Where.Add(where);
                 }
             }
+        }
+
+        /// <summary>CLSID가 가리키는 DLL (윈도우 기본 명령인지 가리는 데 씀)</summary>
+        private static string DllOf(RegistryKey cr, string clsid)
+        {
+            if (string.IsNullOrEmpty(clsid) || !GuidRx.IsMatch(clsid.Trim())) return "";
+            try
+            {
+                using (var ip = cr.OpenSubKey(@"CLSID\" + NormClsid(clsid) + @"\InprocServer32"))
+                {
+                    var dll = ip == null ? "" : AppPaths.Expand(ip.GetValue("") as string ?? "").Trim('"');
+                    if (dll.Length > 0 && !Path.IsPathRooted(dll)) dll = Path.Combine(Environment.SystemDirectory, dll);
+                    return dll;
+                }
+            }
+            catch { return ""; }
         }
 
         private static void ReadVerbs(RegistryKey cr, string loc, string where, Dictionary<string, MenuEntry> map)
@@ -172,15 +201,18 @@ namespace FeatherClean.Core
                         if (v.GetValue("ProgrammaticAccessOnly") != null) continue; // 원래 메뉴에 안 보이는 것
                         string cmd = "";
                         using (var c = v.OpenSubKey("command")) if (c != null) cmd = c.GetValue("") as string ?? "";
-                        bool handler = v.GetValue("ExplorerCommandHandler") != null || v.GetValue("SubCommands") != null || v.OpenSubKey("shell") != null;
+                        bool sub;
+                        using (var sk = v.OpenSubKey("shell")) sub = sk != null;
+                        var ech = v.GetValue("ExplorerCommandHandler") as string;
+                        bool handler = ech != null || v.GetValue("SubCommands") != null || sub;
                         if (cmd.Length == 0 && !handler) continue;
-                        var exe = cmd.Length > 0 ? CmdLine.ExeOf(cmd) : "";
+                        var exe = cmd.Length > 0 ? CmdLine.ExeOf(cmd) : DllOf(cr, ech);
                         var key = "v|" + verb.ToLowerInvariant() + "|" + exe.ToLowerInvariant();
                         MenuEntry e;
                         if (!map.TryGetValue(key, out e))
                         {
                             var text = Indirect(v.GetValue("MUIVerb") as string) ?? Indirect(v.GetValue("") as string);
-                            e = new MenuEntry { Key = key, File = exe, Publisher = exe.Length > 0 && File.Exists(exe) ? FileMeta.Company(exe) : "" };
+                            e = new MenuEntry { Key = key, Reg = verb, File = exe, Publisher = exe.Length > 0 && File.Exists(exe) ? FileMeta.Company(exe) : "" };
                             e.Name = FirstGood(text == null ? null : text.Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&"), verb);
                             map[key] = e;
                         }
@@ -206,6 +238,9 @@ namespace FeatherClean.Core
                 if (parts.Length < 5 || parts[3].Length > 0) continue;
                 var loc = StoreApps.RootFolder(full);
                 if (string.IsNullOrEmpty(loc)) continue;
+                // 매니페스트를 다 읽기 전에 메뉴 항목이 있는지만 빠르게 봄
+                try { var mf = Path.Combine(loc, "AppxManifest.xml"); if (!File.Exists(mf) || File.ReadAllText(mf).IndexOf("FileExplorerContextMenus", StringComparison.Ordinal) < 0) continue; }
+                catch { continue; }
                 var doc = StoreApps.LoadManifest(loc);
                 if (doc == null) continue;
                 foreach (XmlNode menus in doc.GetElementsByTagName("*"))

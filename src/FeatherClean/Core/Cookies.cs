@@ -189,7 +189,7 @@ namespace FeatherClean.Core
                 if (!Sqlite.Available) { src.Error = "이 윈도우에서는 쿠키 파일을 읽을 수 없어요"; continue; }
                 try
                 {
-                    using (var db = Sqlite.Open(file, false))
+                    using (var db = Sqlite.Open(file, p.Firefox)) // 파이어폭스 쿠키 파일은 WAL 방식이라 읽을 때도 쓰기 모드로 열어야 함 (읽기만 함)
                         foreach (var kv in db.Pairs("SELECT " + p.HostColumn + ", COUNT(*) FROM " + p.CookieTable + " GROUP BY " + p.HostColumn))
                             src.Hosts[kv.Key] = kv.Value;
                 }
@@ -228,7 +228,12 @@ namespace FeatherClean.Core
                 {
                     var hosts = db.Pairs("SELECT " + p.HostColumn + ", COUNT(*) FROM " + p.CookieTable + " GROUP BY " + p.HostColumn);
                     var del = hosts.Where(h => !keepSites.Contains(SiteOf(h.Key))).Select(h => h.Key).ToList();
-                    if (del.Count == 0) return 0;
+                    if (del.Count == 0)
+                    {
+                        try { Directory.Delete(backup, true); } catch { }
+                        backup = null;
+                        return 0;
+                    }
                     db.Exec("BEGIN");
                     int n;
                     try
